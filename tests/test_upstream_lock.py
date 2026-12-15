@@ -129,5 +129,6 @@ def test_verify_pin_reports_installed_patched_distribution() -> None:
         "source.no_vendored_upstream",
         "patches.files",
         "lock.toolchain",
+        "entry_point.registration",
     ):
         assert checks[required]["status"] == PASS, checks[required]

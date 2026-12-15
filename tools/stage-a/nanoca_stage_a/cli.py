@@ -1,12 +1,12 @@
-"""NanoCA command line entry point.
+"""Stage A engineering-only command line entry point.
 
 Commands:
 
-* ``nanoca version``      print the NanoCA package version;
-* ``nanoca verify-pin``   verify the upstream lock, patch SHA-256s, retained
+* ``nanoca-stage-a version``      print the NanoCA package version;
+* ``nanoca-stage-a verify-pin``   verify the upstream lock, patch SHA-256s, retained
                           license/provenance files, repository boundaries and
                           the installed ``nanobot-ai`` distribution version;
-* ``nanoca probe``        run the integration-path capability probe (public
+* ``nanoca-stage-a probe``        run the integration-path capability probe (public
                           extension / local shim / minimal patch evidence).
 """
 
@@ -34,10 +34,10 @@ def _write_json(payload: dict[str, Any], path: Path | None) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="nanoca",
-        description="NanoCA: Connection Agent out-of-tree adapter for Nanobot",
+        prog="nanoca-stage-a",
+        description="NanoCA Stage A engineering and verification tools",
     )
-    parser.add_argument("--version", action="version", version=f"nanoca {__version__}")
+    parser.add_argument("--version", action="version", version=f"nanoca-stage-a {__version__}")
     subparsers = parser.add_subparsers(dest="command")
 
     subparsers.add_parser("version", help="Print the NanoCA version")
@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command in (None, "version"):
-        print(f"nanoca {__version__}")
+        print(f"nanoca-stage-a {__version__}")
         return 0
     if args.command == "verify-pin":
         return _cmd_verify_pin(args)

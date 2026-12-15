@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "nanoca"
 version = "0.1.0"
-description = "NanoCA: Connection Agent out-of-tree adapter distribution built on Nanobot"
+description = "NanoCA: Connection Agent product distribution built on Nanobot"
 readme = "README.md"
 requires-python = ">=3.11"
 keywords = ["connection-agent", "nanobot", "adapter"]

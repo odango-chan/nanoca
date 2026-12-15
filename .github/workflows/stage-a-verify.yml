@@ -52,8 +52,9 @@ jobs:
           uv --version
 
       # Covers: toolchain/upstream lock checks, patch SHA-256 and git apply,
-      # NanoCA wheel build/install, verify-pin, NanoCA tests, Nanobot channel
-      # regression, key CLI checks and the public-path scan. Evidence and build
+      # upstream + NanoCA product + independent fixture wheel builds, wheel
+      # boundary manifests, verify-pin, tests, Nanobot channel regression,
+      # engineering CLI checks and the public-path scan. Evidence and build
       # roots stay outside the checkout so verify-pin's import-boundary check
       # sees the installed nanobot package rather than a repository-local venv.
       - name: Run Stage A verification gate (Ubuntu)
@@ -84,5 +85,6 @@ jobs:
             ${{ runner.temp }}/nanoca-evidence/verify-pin.json
             ${{ runner.temp }}/nanoca-evidence/probe-final.json
             ${{ runner.temp }}/nanoca-evidence/build-manifest.json
+            ${{ runner.temp }}/nanoca-evidence/package-build-manifest.json
             ${{ runner.temp }}/nanoca-evidence/logs/
             ${{ runner.temp }}/nanoca-evidence/build-logs/

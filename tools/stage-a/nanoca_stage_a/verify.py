@@ -357,12 +357,24 @@ def _check_installed(root: Path, lock: UpstreamLock) -> list[Check]:
             )
         )
     else:
-        fixture_present = "nanoca_fixture" in names
+        fixture_eps = [ep for ep in eps if ep.name == "nanoca_fixture"]
+        fixture_dist_name = None
+        if fixture_eps and fixture_eps[0].dist is not None:
+            fixture_dist_name = fixture_eps[0].dist.metadata.get("Name")
+        normalized_dist_name = (
+            fixture_dist_name.lower().replace("_", "-")
+            if isinstance(fixture_dist_name, str)
+            else None
+        )
+        fixture_present = bool(fixture_eps) and normalized_dist_name == "nanoca-fixture"
         checks.append(
             Check(
                 "entry_point.registration",
                 PASS if fixture_present else FAIL,
-                f"nanoca-fixture=={fixture_installed} group={lock.entry_point_group} names={names}",
+                (
+                    f"nanoca-fixture=={fixture_installed} group={lock.entry_point_group} "
+                    f"names={names} entry_point_distribution={fixture_dist_name!r}"
+                ),
                 [f"{lock.entry_point_group} -> {name}" for name in names],
             )
         )

@@ -949,7 +949,7 @@ def main(argv: list[str] | None = None) -> int:
         package_manifest_path = build_root / "manifest" / "package-build-manifest.json"
         package_manifest_path.parent.mkdir(parents=True, exist_ok=True)
         package_manifest_path.write_text(
-            json.dumps(package_manifest, indent=2, sort_keys=True) + "\\n",
+            json.dumps(package_manifest, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
         )
         package_manifest_evidence = evidence_dir / "package-build-manifest.json"
@@ -1109,6 +1109,8 @@ def main(argv: list[str] | None = None) -> int:
             raise GateFailure(
                 f"installed {distribution} version {smoke_payload.get('nanobot_ai_dist')!r} != {local_version!r}"
             )
+        if not smoke_payload.get("nanoca_fixture_dist"):
+            raise GateFailure("nanoca-fixture test distribution is not installed")
         if not smoke_payload.get("fixture_plugin_present"):
             raise GateFailure("nanoca_fixture was not discovered by nanobot.channels.registry.discover_plugins()")
         if not smoke_payload.get("channel_plugin_factory_field") or not smoke_payload.get("channel_manager_runtime_services_param"):
