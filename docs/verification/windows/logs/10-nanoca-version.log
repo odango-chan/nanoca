@@ -1,0 +1,9 @@
+# step: 10-nanoca-version
+# started: 2026-12-15T07:26:16Z
+# cwd: $WORKSPACE
+# command: $EVIDENCE_ROOT\venv\Scripts\nanoca.exe version
+# finished: 2026-12-15T07:26:16Z
+# exit code: 0
+
+nanoca 0.1.0
+

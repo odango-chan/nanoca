@@ -1,0 +1,18 @@
+# step: 03-install-dev-tools
+# started: 2026-12-15T07:22:28Z
+# cwd: $WORKSPACE
+# command: C:\hostedtoolcache\windows\Python\3.12.10\x64\Scripts\uv.EXE pip install --python $EVIDENCE_ROOT\venv\Scripts\python.exe pytest==9.2.0 pytest-asyncio==1.5.0
+# finished: 2026-12-15T07:22:28Z
+# exit code: 0
+
+
+[stderr]
+Using Python 3.12.13 environment at: $EVIDENCE_ROOT\venv
+Resolved 8 packages in 122ms
+Prepared 3 packages in 49ms
+Installed 4 packages in 26ms
+ + iniconfig==2.3.1
+ + pluggy==1.7.0
+ + pytest==9.2.0
+ + pytest-asyncio==1.5.0
+

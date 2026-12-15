@@ -1,0 +1,32 @@
+NanoCA integration-path probe (nanoca.integration_probe/v1)
+  label: postpatch | generated: 2026-12-15T04:04:22+00:00 | duration: 2.157s
+  python: 3.12.13 (CPython) | Windows 11 (AMD64)
+  nanobot-ai: 0.5.0+nanoca.1 | import: $EVIDENCE_ROOT\lead-prebuild\venv\Lib\site-packages\nanobot\__init__.py | shadowed: False
+  nanoca: 0.1.0 | package_version: 0.1.0
+  installed nanobot.channels entry points: nanoca_fixture (nanoca)
+checks:
+  [PASS] installed_nanobot_origin - Imported nanobot originates from the installed distribution; dynamic checks describe the installed wheel.
+  [PASS] public_extension - BaseChannel, ChannelPlugin and ChannelManager are importable public names; this alone does not provide external discovery, DI or runtime loading (see later checks).
+  [PASS] tools_entrypoint_precedent - Upstream already discovers tool plugins through entry points (group 'nanobot.tools'); the channel registry has no equivalent mechanism on the unpatched distribution.
+  [PASS] entrypoint_discovery_static - Installed registry source references entry points with the 'nanobot.channels' group.
+  [PASS] discovery_consumers_static - Channel discovery surfaces consume the registry: ChannelManager._init_channels, `nanobot plugins list`, `nanobot channels status`, onboarding and optional-feature checks. A channel absent from the registry is therefore absent from all of them.
+  [FAIL] gateway_injection_hook - No public channel injection/registration hook found: `_run_claimed_gateway` constructs ChannelManager directly and exposes no channel/plugin/runtime-services parameter; channels are discovered inside ChannelManager via discover_plugins(). On the unpatched 0.5.0 an external channel cannot be loaded by the upstream gateway; on the patched wheel the gateway still constructs ChannelManager directly, and entry-point discovery inside ChannelManager is what makes the external channel load (see runtime_loading / gateway_external_channel_path).
+  [PASS] entrypoint_discovery_dynamic - The temporary external channel entry point (visible in importlib.metadata) is returned by discover_plugins(); the runtime target also resolves to a BaseChannel subclass.
+  [PASS] di_factory_contract - ChannelPlugin.factory/load_channel_factory, ChannelRuntimeContext (with services) exported from nanobot.channels, and ChannelManager(runtime_services=...) are all present; the factory target resolves to a callable.
+  [PASS] runtime_loading - A fresh ChannelManager with the external channel enabled in config auto-constructed it from the entry point; its factory received a ChannelRuntimeContext, and the injected runtime_services marker reached the channel (when runtime_services is supported).
+  [PASS] gateway_external_channel_path - Derived composition check (not a full gateway process): gateway source constructs ChannelManager directly, ChannelManager._init_channels calls discover_plugins(), the temporary external entry point is discovered, and a fresh ChannelManager auto-loads it from config. This is the mechanism by which the upstream gateway loads an entry-point channel on the patched wheel; a full `nanobot gateway` run is NOT_RUN in this probe (covered by the separate verification matrix).
+  [PASS] shim_constructor_injection - Public-API construction with a constructor-injected executor works; the shim channel handles an inbound message through the inherited BaseChannel._handle_message hook and the executor receives the envelope.
+  [PASS] shim_manager_lifecycle - A prebuilt shim channel registered into manager.channels is started and stopped by ChannelManager.start_all()/stop_all(), and outbound messages are dispatched to it by the manager.
+  [FAIL] shim_discoverable_by_upstream - The shim channel is neither returned by discover_plugins() nor auto-loaded from config by a fresh ChannelManager. This confirms the shim limitation (expected on unpatched 0.5.0 and still true on the patched wheel, because a shim channel has no 'nanobot.channels' entry point).
+verdicts:
+  PUBLIC_EXTENSION: true
+  EXTERNAL_CHANNEL_DISCOVERY: true
+  DI_CONTRACT: true
+  RUNTIME_LOADING: true
+  SHIM_PARTIAL_CAPABILITY: true
+  SHIM_SUFFICIENT: false
+  PATCH_PRESENT: true
+  PATCH_REQUIRED: false
+  ZERO_PATCH_POSSIBLE: false
+json: $EVIDENCE_ROOT\probe\postpatch\probe-postpatch.json
+expectation: patched OK

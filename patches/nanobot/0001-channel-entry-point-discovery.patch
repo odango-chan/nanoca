@@ -1,0 +1,296 @@
+diff --git a/conftest.py b/conftest.py
+index f7a76d4..31cf69c 100644
+--- a/conftest.py
++++ b/conftest.py
+@@ -37,6 +37,12 @@ def _isolate_tool_entry_points(monkeypatch: pytest.MonkeyPatch) -> None:
+     monkeypatch.setattr("nanobot.agent.tools.loader.entry_points", lambda **_kwargs: ())
+ 
+ 
++@pytest.fixture(autouse=True)
++def _isolate_channel_entry_points(monkeypatch: pytest.MonkeyPatch) -> None:
++    """Only load external channel plugins explicitly provided by the test."""
++    monkeypatch.setattr("nanobot.channels.registry.entry_points", lambda **_kwargs: ())
++
++
+ @pytest.fixture(autouse=True)
+ def _isolate_nanobot_log_activation() -> Iterator[None]:
+     """Keep CLI log settings from leaking into later tests in the same process."""
+diff --git a/nanobot/channels/registry.py b/nanobot/channels/registry.py
+index c68281d..66b52bb 100644
+--- a/nanobot/channels/registry.py
++++ b/nanobot/channels/registry.py
+@@ -2,6 +2,7 @@ from __future__ import annotations
+ 
+ import pkgutil
+ from collections.abc import Callable
++from importlib.metadata import entry_points
+ from typing import TYPE_CHECKING
+ 
+ from loguru import logger
+@@ -16,6 +17,8 @@ from nanobot.channels.reply_formats import PLAIN_TEXT
+ if TYPE_CHECKING:
+     from nanobot.channels.base import BaseChannel
+ 
++_CHANNEL_ENTRY_POINT_GROUP = "nanobot.channels"
++
+ 
+ def _channel_package_names() -> list[str]:
+     import nanobot.channels as package
+@@ -27,10 +30,54 @@ def _channel_package_names() -> list[str]:
+     ]
+ 
+ 
++def _channel_entry_point_plugins(
++    enabled_names: set[str] | None = None,
++) -> dict[str, ChannelPlugin]:
++    """Load external channel descriptors declared as ``nanobot.channels`` entry points."""
++    plugins: dict[str, ChannelPlugin] = {}
++    try:
++        points = entry_points(group=_CHANNEL_ENTRY_POINT_GROUP)
++    except Exception as exc:
++        logger.warning(
++            "Failed to inspect '{}' entry points: {}",
++            _CHANNEL_ENTRY_POINT_GROUP,
++            exc,
++        )
++        return plugins
++    for point in points:
++        if enabled_names is not None and point.name not in enabled_names:
++            continue
++        try:
++            plugin = point.load()
++        except Exception as exc:
++            logger.warning("Failed to load channel entry point '{}': {}", point.name, exc)
++            continue
++        if not isinstance(plugin, ChannelPlugin):
++            logger.warning(
++                "Channel entry point '{}' must resolve to a ChannelPlugin instance, got {}",
++                point.name,
++                type(plugin).__name__,
++            )
++            continue
++        if plugin.name != point.name:
++            logger.warning(
++                "Channel entry point '{}' declares plugin name '{}'",
++                point.name,
++                plugin.name,
++            )
++            continue
++        plugins[point.name] = plugin
++    return plugins
++
++
+ def discover_plugins(
+     enabled_names: set[str] | None = None,
+ ) -> dict[str, ChannelPlugin]:
+-    """Load dependency-free descriptors from self-contained channel packages."""
++    """Load dependency-free descriptors from built-in and external channel packages.
++
++    Built-in ``nanobot.channels`` packages take precedence over external
++    descriptors declared in the ``nanobot.channels`` entry point group.
++    """
+     plugins: dict[str, ChannelPlugin] = {}
+     for name in _channel_package_names():
+         if enabled_names is not None and name not in enabled_names:
+@@ -41,6 +88,15 @@ def discover_plugins(
+                 plugins[name] = plugin
+         except Exception as exc:
+             logger.warning("Failed to load channel package descriptor '{}': {}", name, exc)
++    for name, plugin in _channel_entry_point_plugins(enabled_names).items():
++        if name in plugins:
++            logger.warning(
++                "Skipping external channel entry point '{}': "
++                "a built-in channel already uses that name",
++                name,
++            )
++            continue
++        plugins[name] = plugin
+     return plugins
+ 
+ 
+diff --git a/tests/channels/test_channel_entry_points.py b/tests/channels/test_channel_entry_points.py
+new file mode 100644
+index 0000000..6d3388e
+--- /dev/null
++++ b/tests/channels/test_channel_entry_points.py
+@@ -0,0 +1,180 @@
++from __future__ import annotations
++
++import sys
++from importlib.metadata import EntryPoint
++from types import ModuleType
++from unittest.mock import MagicMock
++
++import pytest
++
++from nanobot.channels.plugin import ChannelPlugin
++from nanobot.channels.registry import discover_plugins, load_channel_plugin
++
++_ENTRY_POINT_GROUP = "nanobot.channels"
++
++
++def _plugin(name: str) -> ChannelPlugin:
++    return ChannelPlugin(
++        name=name,
++        display_name=name.replace("_", " ").title(),
++        runtime=f"test_channel_entry_points_runtime:{name}",
++    )
++
++
++def _entry_point(
++    name: str,
++    plugin: ChannelPlugin,
++    monkeypatch: pytest.MonkeyPatch,
++) -> EntryPoint:
++    module_name = f"test_channel_entry_point_{name}"
++    module = ModuleType(module_name)
++    module.PLUGIN = plugin
++    monkeypatch.setitem(sys.modules, module_name, module)
++    return EntryPoint(
++        name=name,
++        value=f"{module_name}:PLUGIN",
++        group=_ENTRY_POINT_GROUP,
++    )
++
++
++def _record_warnings(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[object, ...]]]:
++    warnings: list[tuple[str, tuple[object, ...]]] = []
++    monkeypatch.setattr(
++        "nanobot.channels.registry.logger.warning",
++        lambda message, *args: warnings.append((message, args)),
++    )
++    return warnings
++
++
++def test_discover_plugins_includes_entry_point_descriptors(
++    monkeypatch: pytest.MonkeyPatch,
++):
++    plugin = _plugin("externalchannel")
++    point = _entry_point("externalchannel", plugin, monkeypatch)
++    calls: list[dict[str, object]] = []
++
++    def fake_entry_points(**kwargs):
++        calls.append(kwargs)
++        return [point]
++
++    monkeypatch.setattr("nanobot.channels.registry._channel_package_names", lambda: [])
++    monkeypatch.setattr("nanobot.channels.registry.entry_points", fake_entry_points)
++
++    assert discover_plugins() == {"externalchannel": plugin}
++    assert load_channel_plugin("externalchannel") is plugin
++    assert calls == [{"group": _ENTRY_POINT_GROUP}, {"group": _ENTRY_POINT_GROUP}]
++
++
++def test_builtin_channel_takes_precedence_on_entry_point_collision(
++    monkeypatch: pytest.MonkeyPatch,
++):
++    builtin = _plugin("externalchannel")
++    external = _plugin("externalchannel")
++    point = _entry_point("externalchannel", external, monkeypatch)
++    warnings = _record_warnings(monkeypatch)
++    monkeypatch.setattr("nanobot.channels.registry._channel_package_names", lambda: ["externalchannel"])
++    monkeypatch.setattr("nanobot.channels.registry.load_channel_package", lambda _name: builtin)
++    monkeypatch.setattr("nanobot.channels.registry.entry_points", lambda **_kwargs: [point])
++
++    result = discover_plugins()
++
++    assert result == {"externalchannel": builtin}
++    assert result["externalchannel"] is builtin
++    assert warnings == [
++        (
++            "Skipping external channel entry point '{}': "
++            "a built-in channel already uses that name",
++            ("externalchannel",),
++        )
++    ]
++
++
++def test_invalid_entry_points_warn_and_are_skipped(monkeypatch: pytest.MonkeyPatch):
++    good = _plugin("goodchannel")
++    good_point = _entry_point("goodchannel", good, monkeypatch)
++    broken = MagicMock()
++    broken.name = "brokenchannel"
++    broken.load.side_effect = RuntimeError("boom")
++    wrong_type = MagicMock()
++    wrong_type.name = "wrongtypechannel"
++    wrong_type.load.return_value = object()
++    mismatch = MagicMock()
++    mismatch.name = "mismatchedentry"
++    mismatch.load.return_value = _plugin("declaredchannel")
++    warnings = _record_warnings(monkeypatch)
++    monkeypatch.setattr("nanobot.channels.registry._channel_package_names", lambda: [])
++    monkeypatch.setattr(
++        "nanobot.channels.registry.entry_points",
++        lambda **_kwargs: [broken, wrong_type, mismatch, good_point],
++    )
++
++    assert discover_plugins() == {"goodchannel": good}
++
++    messages = [message for message, _args in warnings]
++    assert len(warnings) == 3
++    assert "Failed to load channel entry point '{}': {}" in messages
++    assert "Channel entry point '{}' must resolve to a ChannelPlugin instance, got {}" in messages
++    assert "Channel entry point '{}' declares plugin name '{}'" in messages
++    assert ("mismatchedentry", "declaredchannel") in [args for _message, args in warnings]
++
++
++class _CountingEntryPoint:
++    def __init__(self, name: str, plugin: ChannelPlugin) -> None:
++        self.name = name
++        self._plugin = plugin
++        self.loads = 0
++
++    def load(self) -> ChannelPlugin:
++        self.loads += 1
++        return self._plugin
++
++
++def test_enabled_names_filter_avoids_loading_unrelated_entry_points(
++    monkeypatch: pytest.MonkeyPatch,
++):
++    wanted = _plugin("wantedchannel")
++    other = _plugin("otherchannel")
++    wanted_point = _CountingEntryPoint("wantedchannel", wanted)
++    other_point = _CountingEntryPoint("otherchannel", other)
++    monkeypatch.setattr("nanobot.channels.registry._channel_package_names", lambda: [])
++    monkeypatch.setattr(
++        "nanobot.channels.registry.entry_points",
++        lambda **_kwargs: [wanted_point, other_point],
++    )
++
++    assert discover_plugins({"wantedchannel"}) == {"wantedchannel": wanted}
++    assert (wanted_point.loads, other_point.loads) == (1, 0)
++
++    assert discover_plugins({"missingchannel"}) == {}
++    assert (wanted_point.loads, other_point.loads) == (1, 0)
++
++    assert discover_plugins() == {"wantedchannel": wanted, "otherchannel": other}
++    assert (wanted_point.loads, other_point.loads) == (2, 1)
++
++
++def test_entry_point_enumeration_failure_is_non_fatal(monkeypatch: pytest.MonkeyPatch):
++    plugin = _plugin("line")
++    warnings = _record_warnings(monkeypatch)
++    monkeypatch.setattr("nanobot.channels.registry._channel_package_names", lambda: ["line"])
++    monkeypatch.setattr("nanobot.channels.registry.load_channel_package", lambda _name: plugin)
++
++    def boom(**_kwargs):
++        raise RuntimeError("metadata failure")
++
++    monkeypatch.setattr("nanobot.channels.registry.entry_points", boom)
++
++    assert discover_plugins() == {"line": plugin}
++    assert len(warnings) == 1
++    assert warnings[0][0] == "Failed to inspect '{}' entry points: {}"
++
++
++def test_builtin_discovery_is_unchanged_without_entry_points(
++    monkeypatch: pytest.MonkeyPatch,
++):
++    plugin = _plugin("line")
++    monkeypatch.setattr("nanobot.channels.registry._channel_package_names", lambda: ["line"])
++    monkeypatch.setattr("nanobot.channels.registry.load_channel_package", lambda _name: plugin)
++
++    # The shared test fixture isolates the external entry point group to empty.
++    assert discover_plugins() == {"line": plugin}
++    assert discover_plugins({"unrelated"}) == {}

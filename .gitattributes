@@ -1,4 +1,55 @@
+# Line-ending policy for NanoCA.
+# Text files are normalized to LF in the repository.
+* text=auto
+
+# Patch files are byte-pinned by upstream/nanobot.lock SHA-256 and applied with
+# git apply; never convert their line endings on checkout.
+*.patch -text
+patches/nanobot/series text eol=lf
+
+# The upstream lock is parsed and hashed across platforms; keep it LF.
+upstream/nanobot.lock text eol=lf
+
+# Retained upstream license/provenance files are byte-pinned by
+# upstream/nanobot.lock SHA-256; keep canonical LF on every platform. Markdown
+# documentation is pinned to LF as well so docs and hashes are identical on
+# Windows and POSIX checkouts.
+LICENSE text eol=lf
+THIRD_PARTY_NOTICES.md text eol=lf
+*.md text eol=lf
+
+# POSIX scripts must stay LF so they run in WSL/Linux and via `sh` on Windows.
 *.sh text eol=lf
 
-# The public Sigstore fixture is signed over exact bytes, including newlines.
-tests/fixtures/sigstore/bundle_v3.txt -text
+# Machine-readable evidence and CI workflows are compared and hashed across
+# platforms; keep them LF so a recorded SHA-256 matches a fresh checkout.
+# Legacy UTF-16LE artifacts (patch-builder logs; probe installed-facts.txt and
+# nanobot-plugins-list.log) are intentionally not covered by the LF rules.
+*.json text eol=lf
+*.yml text eol=lf
+docs/verification/windows/** text eol=lf
+docs/verification/linux/** text eol=lf
+docs/verification/ci/** text eol=lf
+docs/verification/probe/baseline/commands.txt text eol=lf
+docs/verification/probe/baseline/env.txt text eol=lf
+docs/verification/probe/baseline/baseline-summary.txt text eol=lf
+docs/verification/probe/postpatch/commands.txt text eol=lf
+docs/verification/probe/postpatch/env.txt text eol=lf
+docs/verification/probe/postpatch/postpatch-summary.txt text eol=lf
+docs/verification/p1-negative-toolchain.log text eol=lf
+# Windows PowerShell 5.1 redirects fetch diagnostics as UTF-16LE in the build
+# root; keep committed fetch logs out of EOL conversion even if a future copy is
+# still UTF-16 (the current committed copies are UTF-8).
+docs/verification/windows/build-logs/fetch-*.log -text
+docs/verification/ci/windows/build-logs/fetch-*.log -text
+
+# Windows PowerShell scripts use CRLF on checkout.
+*.ps1 text eol=crlf
+
+# Binary artifacts are never converted.
+*.whl binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary

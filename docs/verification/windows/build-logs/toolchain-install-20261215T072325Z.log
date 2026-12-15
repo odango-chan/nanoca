@@ -1,0 +1,14 @@
+﻿Using Python 3.12.13 environment at: $BUILD_ROOT\toolchain-venv
+Resolved 10 packages in 811ms
+Prepared 10 packages in 894ms
+Installed 10 packages in 209ms
+ + colorama==0.4.6
+ + filelock==4.6.0
+ + hatchling==1.33.0
+ + loguru==0.8.0
+ + packaging==26.4
+ + pathspec==1.1.1
+ + pluggy==1.7.0
+ + tomlkit==0.15.3
+ + trove-classifiers==2026.9.21.13
+ + win32-setctime==1.2.1

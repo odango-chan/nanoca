@@ -1,0 +1,9 @@
+# step: 07-nanobot-version
+# started: 2026-12-15T07:22:32Z
+# cwd: $WORKSPACE
+# command: $EVIDENCE_ROOT\venv\Scripts\nanobot.exe --version
+# finished: 2026-12-15T07:22:33Z
+# exit code: 0
+
+🐈 nanobot v0.5.0+nanoca.1
+

@@ -1,0 +1,14 @@
+# step: 01-create-venv
+# started: 2026-12-15T07:21:57Z
+# cwd: $WORKSPACE
+# command: /opt/hostedtoolcache/Python/3.12.16/x64/bin/uv venv --python 3.12.13 --seed --clear $EVIDENCE_ROOT/venv
+# finished: 2026-12-15T07:21:57Z
+# exit code: 0
+
+
+[stderr]
+Using CPython 3.12.13
+Creating virtual environment with seed packages at: $EVIDENCE_ROOT/venv
+ + pip==26.3.1
+Activate with: $EVIDENCE_ROOT/venv/bin/activate
+

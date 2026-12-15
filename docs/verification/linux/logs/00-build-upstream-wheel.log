@@ -1,0 +1,34 @@
+# step: 00-build-upstream-wheel
+# started: 2026-12-15T07:24:13Z
+# cwd: $WORKSPACE
+# command: sh $WORKSPACE/scripts/build-upstream-wheel.sh --build-root $BUILD_ROOT --lock $WORKSPACE/upstream/nanobot.lock
+# finished: 2026-12-15T07:24:31Z
+# exit code: 0
+
+WHEEL=$BUILD_ROOT/dist/nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl
+WHEEL_SHA256=b529aedcc8238ecfc9040e84fcc89d7d6da9720178977d9aca8041e4b521b968
+MANIFEST=$BUILD_ROOT/manifest/build-manifest.json
+
+[stderr]
+build-upstream-wheel: lock=$WORKSPACE/upstream/nanobot.lock
+build-upstream-wheel: build_root=$BUILD_ROOT
+build-upstream-wheel: upstream=https://github.com/HKUDS/nanobot tag=v0.5.0 commit=55265dcede0f97d79f2c68ad61aaa6164d4fe9b3 version=0.5.0
+build-upstream-wheel: local_version=0.5.0+nanoca.1 wheel=nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl
+toolchain: python=3.12.13 (verified) uv=0.13.10 (verified) packages=filelock=4.6.0 hatchling=1.33.0 loguru=0.8.0 packaging=26.4 pathspec=1.1.1 pluggy=1.7.0 tomlkit=0.15.3 trove-classifiers=2026.9.21.13
+patch series matches lock [patches].order (3 patches)
+fetching fresh pinned checkout via scripts/fetch-upstream.sh
+checkout=$BUILD_ROOT/upstream-src/nanobot-v0.5.0 HEAD=55265dcede0f97d79f2c68ad61aaa6164d4fe9b3
+patch 0001-channel-entry-point-discovery.patch: git apply --check exit=0
+patch 0001-channel-entry-point-discovery.patch: git apply exit=0
+patch 0002-channel-factory-runtime-context.patch: git apply --check exit=0
+patch 0002-channel-factory-runtime-context.patch: git apply exit=0
+patch 0003-channel-extension-docs.patch: git apply --check exit=0
+patch 0003-channel-extension-docs.patch: git apply exit=0
+pyproject name=nanobot-ai version=0.5.0+nanoca.1
+building wheel: NANOBOT_SKIP_WEBUI_BUILD=1 uv build --wheel --no-build-isolation --python 3.12.13 --out-dir $BUILD_ROOT/wheel-out $BUILD_ROOT/upstream-src/nanobot-v0.5.0
+uv build exit=0
+verified wheel METADATA: name=nanobot-ai version=0.5.0+nanoca.1
+wheel=$BUILD_ROOT/dist/nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl sha256=b529aedcc8238ecfc9040e84fcc89d7d6da9720178977d9aca8041e4b521b968
+manifest=$BUILD_ROOT/manifest/build-manifest.json (copy: $BUILD_ROOT/manifest/build-20261215T072413Z.json)
+build-upstream-wheel: OK
+

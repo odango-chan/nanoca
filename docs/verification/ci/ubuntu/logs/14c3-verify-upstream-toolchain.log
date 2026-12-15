@@ -1,0 +1,22 @@
+# step: 14c3-verify-upstream-toolchain
+# started: 2026-12-15T07:22:09Z
+# cwd: $WORKSPACE
+# command: $EVIDENCE_ROOT/venv-upstream/bin/python -c '
+import importlib.metadata as metadata
+import json
+import platform
+import sys
+
+result = {"python": platform.python_version(), "packages": {}}
+for name in sys.argv[1:]:
+    try:
+        result["packages"][name] = metadata.version(name)
+    except metadata.PackageNotFoundError:
+        result["packages"][name] = None
+print("NANOCA_TOOLCHAIN_JSON=" + json.dumps(result, sort_keys=True))
+' nanobot-ai lark-oapi
+# finished: 2026-12-15T07:22:09Z
+# exit code: 0
+
+NANOCA_TOOLCHAIN_JSON={"packages": {"lark-oapi": "1.9.0", "nanobot-ai": "0.5.0+nanoca.1"}, "python": "3.12.13"}
+

@@ -1,0 +1,121 @@
+{
+  "build": {
+    "command": "NANOBOT_SKIP_WEBUI_BUILD=1 uv build --wheel --no-build-isolation --python 3.12.13 --out-dir $BUILD_ROOT/wheel-out $BUILD_ROOT/upstream-src/nanobot-v0.5.0",
+    "env": {
+      "NANOBOT_SKIP_WEBUI_BUILD": "1"
+    },
+    "local_version": "0.5.0+nanoca.1",
+    "no_build_isolation": true,
+    "python": "3.12.13",
+    "uv_version": "uv 0.13.10 (x86_64-unknown-linux-gnu)",
+    "wheel_filename": "nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl"
+  },
+  "built_at": "2026-12-15T07:21:53Z",
+  "checkout": {
+    "head": "55265dcede0f97d79f2c68ad61aaa6164d4fe9b3",
+    "path": "$BUILD_ROOT/upstream-src/nanobot-v0.5.0"
+  },
+  "lock": {
+    "path": "$WORKSPACE/upstream/nanobot.lock",
+    "schema": "nanoca.upstream-lock/v1"
+  },
+  "logs": {
+    "build": "$BUILD_ROOT/logs/build-20261215T072153Z.log",
+    "fetch": "$BUILD_ROOT/logs/fetch-20261215T072153Z.log",
+    "uv_build": "$BUILD_ROOT/logs/uv-build-20261215T072153Z.log"
+  },
+  "patches": [
+    {
+      "apply_check_exit": 0,
+      "apply_exit": 0,
+      "file": "0001-channel-entry-point-discovery.patch",
+      "lock_sha256": "91f2ad33038bbdbb849d094ba5c6bc751ba100169030651a2ec5d0dde75644e3",
+      "sha256": "91f2ad33038bbdbb849d094ba5c6bc751ba100169030651a2ec5d0dde75644e3",
+      "sha256_matches_lock": true
+    },
+    {
+      "apply_check_exit": 0,
+      "apply_exit": 0,
+      "file": "0002-channel-factory-runtime-context.patch",
+      "lock_sha256": "e795dcbd1cf07e3c3b74cdc51df895d5d899a47845bace14fa674ee0cf8c4378",
+      "sha256": "e795dcbd1cf07e3c3b74cdc51df895d5d899a47845bace14fa674ee0cf8c4378",
+      "sha256_matches_lock": true
+    },
+    {
+      "apply_check_exit": 0,
+      "apply_exit": 0,
+      "file": "0003-channel-extension-docs.patch",
+      "lock_sha256": "073d30a065d4cc3b969082172a68956645806e984f07a3f84a6ace76beb8ed96",
+      "sha256": "073d30a065d4cc3b969082172a68956645806e984f07a3f84a6ace76beb8ed96",
+      "sha256_matches_lock": true
+    }
+  ],
+  "repository": {
+    "copied_to_repo_dist": false,
+    "patch_directory": "patches/nanobot",
+    "repo_dist_wheel": "",
+    "root": "$WORKSPACE",
+    "series": "patches/nanobot/series"
+  },
+  "schema": "nanoca.build-manifest/v1",
+  "toolchain": {
+    "lock": "upstream/nanobot.lock#toolchain",
+    "python": {
+      "actual": "3.12.13",
+      "locked": "3.12.13"
+    },
+    "requirements": {
+      "filelock": {
+        "actual": "4.6.0",
+        "locked": "4.6.0"
+      },
+      "hatchling": {
+        "actual": "1.33.0",
+        "locked": "1.33.0"
+      },
+      "loguru": {
+        "actual": "0.8.0",
+        "locked": "0.8.0"
+      },
+      "packaging": {
+        "actual": "26.4",
+        "locked": "26.4"
+      },
+      "pathspec": {
+        "actual": "1.1.1",
+        "locked": "1.1.1"
+      },
+      "pluggy": {
+        "actual": "1.7.0",
+        "locked": "1.7.0"
+      },
+      "tomlkit": {
+        "actual": "0.15.3",
+        "locked": "0.15.3"
+      },
+      "trove-classifiers": {
+        "actual": "2026.9.21.13",
+        "locked": "2026.9.21.13"
+      }
+    },
+    "uv": {
+      "actual": "0.13.10",
+      "locked": "0.13.10",
+      "version_string": "uv 0.13.10 (x86_64-unknown-linux-gnu)"
+    }
+  },
+  "upstream": {
+    "commit": "55265dcede0f97d79f2c68ad61aaa6164d4fe9b3",
+    "distribution": "nanobot-ai",
+    "repository": "https://github.com/HKUDS/nanobot",
+    "tag": "v0.5.0",
+    "version": "0.5.0"
+  },
+  "wheel": {
+    "filename": "nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl",
+    "metadata_name": "nanobot-ai",
+    "metadata_version": "0.5.0+nanoca.1",
+    "path": "$BUILD_ROOT/dist/nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl",
+    "sha256": "b529aedcc8238ecfc9040e84fcc89d7d6da9720178977d9aca8041e4b521b968"
+  }
+}

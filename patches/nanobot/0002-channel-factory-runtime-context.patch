@@ -1,0 +1,732 @@
+diff --git a/nanobot/channels/__init__.py b/nanobot/channels/__init__.py
+index a43939e..d546dab 100644
+--- a/nanobot/channels/__init__.py
++++ b/nanobot/channels/__init__.py
+@@ -1,18 +1,24 @@
+ from __future__ import annotations
+ 
+-from typing import TYPE_CHECKING
++from typing import TYPE_CHECKING, Any
+ 
+ if TYPE_CHECKING:
+     from nanobot.channels.base import BaseChannel
++    from nanobot.channels.context import ChannelRuntimeContext
+ 
+ 
+-def __getattr__(name: str) -> type[BaseChannel]:
+-    if name != "BaseChannel":
+-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+-    from nanobot.channels.base import BaseChannel
++def __getattr__(name: str) -> Any:
++    if name == "BaseChannel":
++        from nanobot.channels.base import BaseChannel
++
++        globals()[name] = BaseChannel
++        return BaseChannel
++    if name == "ChannelRuntimeContext":
++        from nanobot.channels.context import ChannelRuntimeContext
+ 
+-    globals()[name] = BaseChannel
+-    return BaseChannel
++        globals()[name] = ChannelRuntimeContext
++        return ChannelRuntimeContext
++    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+ 
+ 
+-__all__ = ["BaseChannel"]
++__all__ = ["BaseChannel", "ChannelRuntimeContext"]
+diff --git a/nanobot/channels/context.py b/nanobot/channels/context.py
+new file mode 100644
+index 0000000..f3f6ad0
+--- /dev/null
++++ b/nanobot/channels/context.py
+@@ -0,0 +1,34 @@
++from __future__ import annotations
++
++from collections.abc import Mapping
++from dataclasses import dataclass
++from typing import TYPE_CHECKING, Any
++
++from nanobot.bus.queue import MessageBus
++from nanobot.config.network import NetworkConfig
++
++if TYPE_CHECKING:
++    from nanobot.config.schema import Config
++
++
++@dataclass(frozen=True, slots=True)
++class ChannelRuntimeContext:
++    """Host-provided runtime context for constructing one channel instance.
++
++    The manager passes this context to a ``ChannelPlugin.factory`` target. It
++    carries the resolved configuration, message bus, network policy, runtime
++    name, and generic host services. ``services`` is read-only by convention:
++    hosts may inject optional collaborators without the channel package
++    importing them globally.
++    """
++
++    config: Config
++    bus: MessageBus
++    channel_config: Any
++    channel_name: str
++    runtime_name: str
++    network: NetworkConfig
++    services: Mapping[str, object]
++
++
++__all__ = ["ChannelRuntimeContext"]
+diff --git a/nanobot/channels/manager.py b/nanobot/channels/manager.py
+index 7183e96..9aa505e 100644
+--- a/nanobot/channels/manager.py
++++ b/nanobot/channels/manager.py
+@@ -6,10 +6,11 @@ import inspect
+ import random
+ import time
+ from collections import OrderedDict
+-from collections.abc import Awaitable, Callable, Iterable
++from collections.abc import Awaitable, Callable, Iterable, Mapping
+ from contextlib import suppress
+ from dataclasses import replace
+ from pathlib import Path
++from types import MappingProxyType
+ from typing import TYPE_CHECKING, Any, cast
+ from uuid import uuid4
+ 
+@@ -55,6 +56,7 @@ if TYPE_CHECKING:
+     import socket
+ 
+     from nanobot.agent.subagent import SubagentManager
++    from nanobot.channels.plugin import ChannelPlugin
+     from nanobot.cron.service import CronService
+     from nanobot.session.manager import SessionManager
+     from nanobot.triggers.local_store import LocalTriggerStore
+@@ -136,6 +138,7 @@ class ChannelManager:
+         webui_discard_session: Callable[[str], Awaitable[None]] | None = None,
+         enqueue_if_idle: EnqueueIfIdle | None = None,
+         config_path: Path | None = None,
++        runtime_services: Mapping[str, object] | None = None,
+     ):
+         if config_path is None:
+             from nanobot.config.loader import get_config_path
+@@ -145,6 +148,7 @@ class ChannelManager:
+         self._settings_store = settings_store or SettingsStore.from_defaults(config.agents.defaults)
+         self._config_path = config_path.expanduser().resolve(strict=False)
+         self.bus = bus
++        self._runtime_services: dict[str, object] = dict(runtime_services or {})
+         self._session_manager = session_manager
+         self._cron_service = cron_service
+         self._local_trigger_store = local_trigger_store
+@@ -221,7 +225,16 @@ class ChannelManager:
+         section: Any,
+         *,
+         runtime_name: str | None = None,
++        plugin: ChannelPlugin | None = None,
+     ) -> BaseChannel:
++        if plugin is not None and plugin.factory is not None:
++            channel = self._build_channel_from_factory(
++                plugin,
++                section,
++                runtime_name=runtime_name,
++            )
++            return self._configure_channel(channel, section, runtime_name=runtime_name)
++
+         kwargs: dict[str, Any] = {}
+         if cls.uses_shared_proxy:
+             kwargs["network"] = self.config.network
+@@ -275,6 +288,47 @@ class ChannelManager:
+             )
+             kwargs["gateway"] = gateway
+         channel = cls(section, self.bus, **kwargs)
++        return self._configure_channel(channel, section, runtime_name=runtime_name)
++
++    def _build_channel_from_factory(
++        self,
++        plugin: ChannelPlugin,
++        section: Any,
++        *,
++        runtime_name: str | None = None,
++    ) -> BaseChannel:
++        from nanobot.channels.context import ChannelRuntimeContext
++
++        factory = plugin.load_channel_factory()
++        context = ChannelRuntimeContext(
++            config=self.config,
++            bus=self.bus,
++            channel_config=section,
++            channel_name=plugin.name,
++            runtime_name=runtime_name or plugin.name,
++            network=self.config.network,
++            services=MappingProxyType(dict(getattr(self, "_runtime_services", {}))),
++        )
++        channel = factory(context)
++        if not isinstance(channel, BaseChannel):
++            raise TypeError(
++                f"Channel plugin '{plugin.name}' factory '{plugin.factory}' "
++                f"did not return a BaseChannel instance"
++            )
++        if channel.name != plugin.name:
++            raise ValueError(
++                f"Channel plugin '{plugin.name}' factory returned channel "
++                f"named '{channel.name}'"
++            )
++        return channel
++
++    def _configure_channel(
++        self,
++        channel: BaseChannel,
++        section: Any,
++        *,
++        runtime_name: str | None = None,
++    ) -> BaseChannel:
+         channel.bind_settings(self._settings_store)
+         if runtime_name and runtime_name != channel.name:
+             channel.name = runtime_name
+@@ -360,6 +414,7 @@ class ChannelManager:
+                             cls,
+                             spec.config,
+                             runtime_name=runtime_name,
++                            plugin=plugin,
+                         ),
+                     )
+                     for runtime_name, spec in runtime_specs
+@@ -603,6 +658,7 @@ class ChannelManager:
+                         cls,
+                         spec.config,
+                         runtime_name=runtime_name,
++                        plugin=plugin,
+                     ),
+                 )
+                 for runtime_name, spec in runtime_specs
+diff --git a/nanobot/channels/plugin.py b/nanobot/channels/plugin.py
+index 1a2a758..cb16fbe 100644
+--- a/nanobot/channels/plugin.py
++++ b/nanobot/channels/plugin.py
+@@ -13,7 +13,10 @@ from nanobot.channels.connect import ChannelConnector
+ from nanobot.channels.contracts import ChannelManagementSpec, ChannelSetupSpec
+ 
+ if TYPE_CHECKING:
++    from collections.abc import Callable
++
+     from nanobot.channels.base import BaseChannel
++    from nanobot.channels.context import ChannelRuntimeContext
+ 
+ _CHANNEL_PACKAGE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+ 
+@@ -39,6 +42,7 @@ class ChannelPlugin:
+     capabilities: frozenset[str] = frozenset()
+     webui: str | None = None
+     reply_format: str = ""
++    factory: str | None = None
+ 
+     def __post_init__(self) -> None:
+         if _CHANNEL_PACKAGE_NAME.fullmatch(self.name) is None:
+@@ -49,6 +53,8 @@ class ChannelPlugin:
+         _target_parts(self.runtime, label="runtime")
+         if self.connector is not None:
+             _target_parts(self.connector, label="connector")
++        if self.factory is not None:
++            _target_parts(self.factory, label="factory")
+         if self.setup is not None and not isinstance(cast(object, self.setup), ChannelSetupSpec):
+             raise TypeError("channel plugin setup must be a ChannelSetupSpec or None")
+         if not isinstance(cast(object, self.management), ChannelManagementSpec):
+@@ -114,6 +120,19 @@ class ChannelPlugin:
+         # Lifecycle support is optional and checked by its maintenance owner.
+         return cast(ChannelConnector, connector)
+ 
++    def load_channel_factory(self) -> Callable[[ChannelRuntimeContext], Any]:
++        """Resolve the optional factory that constructs this channel instance."""
++        if self.factory is None:
++            raise ImportError(f"Channel plugin '{self.name}' does not provide a factory")
++        module_name, attr_name = _target_parts(self.factory, label="factory")
++        module = importlib.import_module(module_name)
++        factory = getattr(module, attr_name, None)
++        if not callable(factory):
++            raise ImportError(
++                f"Channel plugin '{self.name}' factory '{self.factory}' is not callable"
++            )
++        return factory
++
+ 
+ def _target_parts(target: str, *, label: str) -> tuple[str, str]:
+     module_name, separator, attr_name = target.partition(":")
+@@ -154,6 +173,8 @@ def load_channel_package(name: str) -> ChannelPlugin | None:
+     targets = [("runtime", plugin.runtime)]
+     if plugin.connector is not None:
+         targets.append(("connector", plugin.connector))
++    if plugin.factory is not None:
++        targets.append(("factory", plugin.factory))
+     for label, target in targets:
+         target_module, _ = _target_parts(target, label=label)
+         if not target_module.startswith(f"{package_name}."):
+diff --git a/tests/channels/test_channel_factory.py b/tests/channels/test_channel_factory.py
+new file mode 100644
+index 0000000..b0c6e68
+--- /dev/null
++++ b/tests/channels/test_channel_factory.py
+@@ -0,0 +1,466 @@
++from __future__ import annotations
++
++import json
++import sys
++from dataclasses import FrozenInstanceError
++from importlib.metadata import EntryPoint
++from pathlib import Path
++from types import ModuleType
++from typing import Any
++
++import pytest
++
++from nanobot.bus.events import OutboundMessage
++from nanobot.bus.queue import MessageBus
++from nanobot.channels import ChannelRuntimeContext
++from nanobot.channels.base import BaseChannel
++from nanobot.channels.contracts import (
++    ChannelInstanceSpec,
++    ChannelManagementSpec,
++    ChannelSetupSpec,
++)
++from nanobot.channels.manager import ChannelManager
++from nanobot.channels.plugin import ChannelPlugin
++from nanobot.config.schema import Config
++
++_ENTRY_POINT_GROUP = "nanobot.channels"
++_FACTORY_CONTEXTS: list[ChannelRuntimeContext] = []
++
++
++class _FactoryChannel(BaseChannel):
++    name = "factorychannel"
++    display_name = "Factory Channel"
++
++    def __init__(
++        self,
++        config: Any,
++        bus: MessageBus,
++        *,
++        injected: object | None = None,
++    ) -> None:
++        super().__init__(config, bus)
++        self.injected = injected
++
++    async def start(self) -> None:
++        return None
++
++    async def stop(self) -> None:
++        return None
++
++    async def send(self, msg: OutboundMessage) -> None:
++        return None
++
++
++class _OtherChannel(BaseChannel):
++    name = "otherchannel"
++    display_name = "Other Channel"
++
++    async def start(self) -> None:
++        return None
++
++    async def stop(self) -> None:
++        return None
++
++    async def send(self, msg: OutboundMessage) -> None:
++        return None
++
++
++def _create_factory_channel(context: ChannelRuntimeContext) -> BaseChannel:
++    _FACTORY_CONTEXTS.append(context)
++    return _FactoryChannel(
++        context.channel_config,
++        context.bus,
++        injected=context.services.get("marker"),
++    )
++
++
++def _create_wrong_type(context: ChannelRuntimeContext) -> object:
++    return object()
++
++
++def _create_wrong_name(context: ChannelRuntimeContext) -> BaseChannel:
++    return _OtherChannel(context.channel_config, context.bus)
++
++
++def _multi_instance_specs(section: Any, *, enabled_only: bool = True) -> list[ChannelInstanceSpec]:
++    instances = section.get("instances", []) if isinstance(section, dict) else []
++    return [
++        ChannelInstanceSpec(instance_id=item["id"], config=item)
++        for item in instances
++        if not enabled_only or item.get("enabled", False)
++    ]
++
++
++def _multi_instance_update(
++    section: Any,
++    values: dict[str, Any],
++    *,
++    instance_id: str = "default",
++) -> dict[str, Any]:
++    updated = dict(section)
++    instances = [dict(item) for item in section.get("instances", [])]
++    for item in instances:
++        if item.get("id") == instance_id:
++            item.update(values)
++            break
++    updated["instances"] = instances
++    return updated
++
++
++def _multi_instance_management() -> ChannelManagementSpec:
++    return ChannelManagementSpec(
++        multi_instance=True,
++        instance_specs=_multi_instance_specs,
++        update_instance_config=_multi_instance_update,
++        runtime_name=lambda name, instance_id: (
++            name if instance_id == "default" else f"{name}.{instance_id}"
++        ),
++    )
++
++
++def _plugin(
++    module_name: str,
++    *,
++    with_factory: bool = True,
++    management: ChannelManagementSpec | None = None,
++) -> ChannelPlugin:
++    return ChannelPlugin(
++        name="factorychannel",
++        display_name="Factory Channel",
++        runtime=f"{module_name}:Channel",
++        factory=f"{module_name}:create" if with_factory else None,
++        setup=ChannelSetupSpec(fields={}),
++        management=management or ChannelManagementSpec(),
++    )
++
++
++def _install_module(
++    monkeypatch: pytest.MonkeyPatch,
++    module_name: str,
++    *,
++    plugin: ChannelPlugin,
++    create: Any = _create_factory_channel,
++) -> ModuleType:
++    module = ModuleType(module_name)
++    module.Channel = _FactoryChannel
++    module.create = create
++    module.PLUGIN = plugin
++    monkeypatch.setitem(sys.modules, module_name, module)
++    return module
++
++
++def _install_factory_plugin(
++    monkeypatch: pytest.MonkeyPatch,
++    module_name: str,
++    *,
++    create: Any = _create_factory_channel,
++    management: ChannelManagementSpec | None = None,
++) -> ChannelPlugin:
++    plugin = _plugin(module_name, management=management)
++    _install_module(monkeypatch, module_name, plugin=plugin, create=create)
++    return plugin
++
++
++def _discover_from_entry_point(
++    monkeypatch: pytest.MonkeyPatch,
++    module_name: str,
++) -> None:
++    monkeypatch.setattr("nanobot.channels.registry._channel_package_names", lambda: [])
++    monkeypatch.setattr(
++        "nanobot.channels.registry.entry_points",
++        lambda **_kwargs: [
++            EntryPoint(
++                name="factorychannel",
++                value=f"{module_name}:PLUGIN",
++                group=_ENTRY_POINT_GROUP,
++            )
++        ],
++    )
++
++
++def _stub_empty_discovery(monkeypatch: pytest.MonkeyPatch) -> None:
++    monkeypatch.setattr(
++        "nanobot.channels.registry.discover_plugins",
++        lambda enabled_names=None: {},
++    )
++
++
++def test_entry_point_plugin_factory_receives_runtime_context(
++    monkeypatch: pytest.MonkeyPatch,
++    tmp_path: Path,
++):
++    _FACTORY_CONTEXTS.clear()
++    module_name = "test_factory_ext"
++    _install_factory_plugin(monkeypatch, module_name)
++    _discover_from_entry_point(monkeypatch, module_name)
++
++    injected = object()
++    bus = MessageBus()
++    config = Config.model_validate(
++        {"channels": {"factorychannel": {"enabled": True, "allowFrom": ["*"]}}}
++    )
++    manager = ChannelManager(
++        config,
++        bus,
++        config_path=tmp_path / "config.json",
++        runtime_services={"marker": injected},
++    )
++
++    assert list(manager.channels) == ["factorychannel"]
++    channel = manager.channels["factorychannel"]
++    assert isinstance(channel, _FactoryChannel)
++    assert channel.name == "factorychannel"
++    assert channel.injected is injected
++
++    assert len(_FACTORY_CONTEXTS) == 1
++    context = _FACTORY_CONTEXTS[0]
++    assert context.config is config
++    assert context.bus is bus
++    assert context.channel_config == {"enabled": True, "allowFrom": ["*"]}
++    assert context.channel_name == "factorychannel"
++    assert context.runtime_name == "factorychannel"
++    assert context.network is config.network
++    assert context.services.get("marker") is injected
++
++    with pytest.raises(FrozenInstanceError):
++        context.channel_name = "other"  # type: ignore[misc]
++    with pytest.raises(TypeError):
++        context.services["marker"] = object()  # type: ignore[index]
++
++
++def test_runtime_services_are_copied_at_construction(
++    monkeypatch: pytest.MonkeyPatch,
++    tmp_path: Path,
++):
++    _FACTORY_CONTEXTS.clear()
++    module_name = "test_factory_copy_ext"
++    plugin = _install_factory_plugin(monkeypatch, module_name)
++    _stub_empty_discovery(monkeypatch)
++    injected = object()
++    services = {"marker": injected}
++    manager = ChannelManager(
++        Config(),
++        MessageBus(),
++        config_path=tmp_path / "config.json",
++        runtime_services=services,
++    )
++
++    services["marker"] = object()
++    services["extra"] = object()
++
++    channel = manager._build_channel(_FactoryChannel, {}, plugin=plugin)
++    assert isinstance(channel, _FactoryChannel)
++    assert channel.injected is injected
++    context = _FACTORY_CONTEXTS[-1]
++    assert context.services == {"marker": injected}
++    assert context.channel_name == "factorychannel"
++    assert context.runtime_name == "factorychannel"
++
++
++def test_plugin_without_factory_keeps_class_constructor(
++    monkeypatch: pytest.MonkeyPatch,
++    tmp_path: Path,
++):
++    _FACTORY_CONTEXTS.clear()
++    module_name = "test_plain_ext"
++    plugin = _plugin(module_name, with_factory=False)
++    _install_module(monkeypatch, module_name, plugin=plugin)
++    monkeypatch.setattr(
++        "nanobot.channels.registry.discover_plugins",
++        lambda enabled_names=None: {"factorychannel": plugin},
++    )
++
++    config = Config.model_validate({"channels": {"factorychannel": {"enabled": True}}})
++    manager = ChannelManager(config, MessageBus(), config_path=tmp_path / "config.json")
++
++    assert list(manager.channels) == ["factorychannel"]
++    channel = manager.channels["factorychannel"]
++    assert isinstance(channel, _FactoryChannel)
++    assert channel.injected is None
++    assert _FACTORY_CONTEXTS == []
++
++
++def test_build_channel_direct_signature_remains_compatible(
++    monkeypatch: pytest.MonkeyPatch,
++    tmp_path: Path,
++):
++    _stub_empty_discovery(monkeypatch)
++    manager = ChannelManager(Config(), MessageBus(), config_path=tmp_path / "config.json")
++
++    channel = manager._build_channel(_FactoryChannel, {})
++    assert isinstance(channel, _FactoryChannel)
++    assert channel.name == "factorychannel"
++
++    renamed = manager._build_channel(_FactoryChannel, {}, runtime_name="factorychannel.alt")
++    assert renamed.name == "factorychannel.alt"
++
++
++def test_factory_result_validation(
++    monkeypatch: pytest.MonkeyPatch,
++    tmp_path: Path,
++):
++    _stub_empty_discovery(monkeypatch)
++    manager = ChannelManager(Config(), MessageBus(), config_path=tmp_path / "config.json")
++
++    wrong_type_module = "test_bad_type_factory_ext"
++    wrong_type_plugin = _plugin(wrong_type_module)
++    _install_module(
++        monkeypatch,
++        wrong_type_module,
++        plugin=wrong_type_plugin,
++        create=_create_wrong_type,
++    )
++    with pytest.raises(TypeError, match="did not return a BaseChannel"):
++        manager._build_channel(_FactoryChannel, {}, plugin=wrong_type_plugin)
++
++    wrong_name_module = "test_bad_name_factory_ext"
++    wrong_name_plugin = _plugin(wrong_name_module)
++    _install_module(
++        monkeypatch,
++        wrong_name_module,
++        plugin=wrong_name_plugin,
++        create=_create_wrong_name,
++    )
++    with pytest.raises(ValueError, match="factory returned channel named 'otherchannel'"):
++        manager._build_channel(_FactoryChannel, {}, plugin=wrong_name_plugin)
++
++
++def test_plugin_factory_target_validation_and_loading(
++    monkeypatch: pytest.MonkeyPatch,
++):
++    module_name = "test_factory_targets_ext"
++    plugin = _install_factory_plugin(monkeypatch, module_name)
++    assert plugin.factory == f"{module_name}:create"
++    assert plugin.load_channel_factory() is _create_factory_channel
++
++    with pytest.raises(
++        ValueError,
++        match="channel plugin factory must use 'module:attribute' syntax",
++    ):
++        ChannelPlugin(
++            name="factorychannel",
++            display_name="Factory Channel",
++            runtime=f"{module_name}:Channel",
++            factory="create",
++        )
++
++    no_factory = _plugin(module_name, with_factory=False)
++    assert no_factory.factory is None
++    with pytest.raises(ImportError, match="does not provide a factory"):
++        no_factory.load_channel_factory()
++
++    not_callable = ChannelPlugin(
++        name="factorychannel",
++        display_name="Factory Channel",
++        runtime=f"{module_name}:Channel",
++        factory=f"{module_name}:NOT_CALLABLE",
++    )
++    monkeypatch.setattr(sys.modules[module_name], "NOT_CALLABLE", object(), raising=False)
++    with pytest.raises(ImportError, match="is not callable"):
++        not_callable.load_channel_factory()
++
++
++def test_channel_runtime_context_is_public_and_frozen():
++    import nanobot.channels as channels
++
++    assert "ChannelRuntimeContext" in channels.__all__
++    assert channels.ChannelRuntimeContext is ChannelRuntimeContext
++    assert "ChannelRuntimeContext" in channels.__dict__
++
++
++def test_factory_receives_instance_runtime_name(
++    monkeypatch: pytest.MonkeyPatch,
++    tmp_path: Path,
++):
++    _FACTORY_CONTEXTS.clear()
++    module_name = "test_factory_multi_ext"
++    _install_factory_plugin(
++        monkeypatch,
++        module_name,
++        management=_multi_instance_management(),
++    )
++    _discover_from_entry_point(monkeypatch, module_name)
++    config = Config.model_validate(
++        {
++            "channels": {
++                "factorychannel": {
++                    "enabled": True,
++                    "instances": [
++                        {"id": "default", "enabled": True},
++                        {"id": "alt", "enabled": True},
++                    ],
++                }
++            }
++        }
++    )
++    manager = ChannelManager(config, MessageBus(), config_path=tmp_path / "config.json")
++
++    assert set(manager.channels) == {"factorychannel", "factorychannel.alt"}
++    assert manager.channels["factorychannel"].name == "factorychannel"
++    assert manager.channels["factorychannel.alt"].name == "factorychannel.alt"
++    assert [context.runtime_name for context in _FACTORY_CONTEXTS] == [
++        "factorychannel",
++        "factorychannel.alt",
++    ]
++
++
++def test_init_channels_marks_factory_failure_without_crashing(
++    monkeypatch: pytest.MonkeyPatch,
++    tmp_path: Path,
++):
++    _FACTORY_CONTEXTS.clear()
++    module_name = "test_factory_failure_ext"
++    _install_factory_plugin(monkeypatch, module_name, create=_create_wrong_type)
++    _discover_from_entry_point(monkeypatch, module_name)
++    config = Config.model_validate({"channels": {"factorychannel": {"enabled": True}}})
++
++    manager = ChannelManager(config, MessageBus(), config_path=tmp_path / "config.json")
++
++    assert manager.channels == {}
++    status = manager.get_status()["factorychannel"]
++    assert status["state"] == "failed"
++    assert status["error"] == "Channel runtime could not be loaded. Check gateway logs."
++
++
++@pytest.mark.asyncio
++async def test_apply_channel_feature_action_builds_factory_channel(
++    monkeypatch: pytest.MonkeyPatch,
++    tmp_path: Path,
++):
++    _FACTORY_CONTEXTS.clear()
++    module_name = "test_factory_action_ext"
++    _install_factory_plugin(monkeypatch, module_name)
++    _discover_from_entry_point(monkeypatch, module_name)
++    config_path = tmp_path / "config.json"
++    config_path.write_text(
++        json.dumps({"channels": {"factorychannel": {"enabled": False}}}),
++        encoding="utf-8",
++    )
++    injected = object()
++    manager = ChannelManager(
++        Config.model_validate({"channels": {"factorychannel": {"enabled": False}}}),
++        MessageBus(),
++        config_path=config_path,
++        runtime_services={"marker": injected},
++    )
++    assert manager.channels == {}
++
++    config_path.write_text(
++        json.dumps({"channels": {"factorychannel": {"enabled": True, "allowFrom": ["*"]}}}),
++        encoding="utf-8",
++    )
++    result = await manager.apply_channel_feature_action("enable", "factorychannel")
++
++    assert result == {
++        "handled": True,
++        "ok": True,
++        "requires_restart": False,
++        "message": "Factory Channel channel applied without restart.",
++    }
++    assert list(manager.channels) == ["factorychannel"]
++    assert manager.channels["factorychannel"].injected is injected
++    assert len(_FACTORY_CONTEXTS) == 1
++    assert _FACTORY_CONTEXTS[0].channel_config == {
++        "enabled": True,
++        "allowFrom": ["*"],
++    }

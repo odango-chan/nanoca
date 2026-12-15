@@ -1,0 +1,10 @@
+# step: 13-nanoca-pytest
+# started: 2026-12-15T07:25:32Z
+# cwd: $WORKSPACE
+# command: $EVIDENCE_ROOT/venv/bin/python -m pytest tests -q -rs -p no:cacheprovider -o asyncio_default_fixture_loop_scope=function
+# finished: 2026-12-15T07:25:55Z
+# exit code: 0
+
+...................................................                      [100%]
+51 passed in 16.45s
+

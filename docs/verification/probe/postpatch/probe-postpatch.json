@@ -1,0 +1,836 @@
+{
+  "schema": "nanoca.integration_probe/v1",
+  "schema_version": 1,
+  "probe": {
+    "schema": "nanoca.integration_probe/v1",
+    "schema_version": 1,
+    "generated_at": "2026-12-15T04:04:22+00:00",
+    "label": "postpatch",
+    "cwd": "$WORKSPACE",
+    "argv": [
+      "$WORKSPACE\\nanoca\\adapters\\probe.py",
+      "--label",
+      "postpatch",
+      "--expect",
+      "patched",
+      "--json",
+      "$EVIDENCE_ROOT\\probe\\postpatch\\probe-postpatch.json"
+    ],
+    "probe_file": "$WORKSPACE\\nanoca\\adapters\\probe.py",
+    "timeout_seconds": 15.0,
+    "keep_temp": false,
+    "duration_seconds": 2.157,
+    "checks_total": 13,
+    "checks_passed": 11,
+    "checks_failed": 2,
+    "checks_unknown": 0
+  },
+  "environment": {
+    "python": {
+      "version": "3.12.13",
+      "implementation": "CPython",
+      "executable": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Scripts\\python.exe",
+      "sys_version": "3.12.13 (main, Jun 23 2026, 15:23:43) [MSC v.1944 64 bit (AMD64)]"
+    },
+    "platform": {
+      "platform": "Windows-11-10.0.26300-SP0",
+      "system": "Windows",
+      "release": "11",
+      "version": "10.0.26300",
+      "machine": "AMD64"
+    },
+    "nanobot": {
+      "distribution": "nanobot-ai",
+      "distribution_installed": true,
+      "distribution_version": "0.5.0+nanoca.1",
+      "distribution_location": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages",
+      "distribution_editable": false,
+      "importable": true,
+      "import_file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\__init__.py",
+      "module_version": "0.5.0+nanoca.1",
+      "import_origin_in_distribution": true,
+      "shadowed_by_source_checkout": false
+    },
+    "nanoca": {
+      "importable": true,
+      "package_version": "0.1.0",
+      "module_file": "$WORKSPACE\\nanoca\\__init__.py",
+      "distribution_version": "0.1.0"
+    },
+    "entry_points": {
+      "nanobot.channels": [
+        {
+          "name": "nanoca_fixture",
+          "value": "nanoca.channels.fixture.plugin:PLUGIN",
+          "distribution": "nanoca",
+          "distribution_version": "0.1.0"
+        }
+      ],
+      "nanobot.tools": []
+    },
+    "env": {
+      "USERPROFILE": "$HOME",
+      "TMP": "$EVIDENCE_ROOT\\probe\\tmp",
+      "TEMP": "$EVIDENCE_ROOT\\probe\\tmp",
+      "PYTHONPATH": "$WORKSPACE"
+    },
+    "sys_path": [
+      "$WORKSPACE",
+      "$WORKSPACE",
+      "$HOME\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\python312.zip",
+      "$HOME\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\DLLs",
+      "$HOME\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib",
+      "$HOME\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none",
+      "$EVIDENCE_ROOT\\lead-prebuild\\venv",
+      "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages",
+      "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\win32",
+      "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\win32\\lib",
+      "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\pythonwin"
+    ],
+    "external_channel_simulation": {
+      "name": "nanoca_probe_ext",
+      "distribution": "nanoca-probe-ext",
+      "distribution_version": "0.0.1",
+      "entry_point": "nanoca_probe_ext = nanoca_probe_ext.plugin:PLUGIN",
+      "entry_point_group": "nanobot.channels",
+      "root": "$EVIDENCE_ROOT\\probe\\tmp\\nanoca-probe-ext-t0mq2b2_"
+    }
+  },
+  "checks": [
+    {
+      "id": "installed_nanobot_origin",
+      "method": "importlib.metadata distribution + nanobot import origin",
+      "status": "PASS",
+      "evidence": {
+        "distribution": "nanobot-ai",
+        "distribution_installed": true,
+        "distribution_version": "0.5.0+nanoca.1",
+        "distribution_location": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages",
+        "distribution_editable": false,
+        "importable": true,
+        "import_file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\__init__.py",
+        "module_version": "0.5.0+nanoca.1",
+        "import_origin_in_distribution": true,
+        "shadowed_by_source_checkout": false
+      },
+      "notes": "Imported nanobot originates from the installed distribution; dynamic checks describe the installed wheel."
+    },
+    {
+      "id": "public_extension",
+      "method": "import + inspect public classes from installed nanobot",
+      "status": "PASS",
+      "evidence": {
+        "channels_package_all": [
+          "BaseChannel",
+          "ChannelRuntimeContext"
+        ],
+        "channels_package_file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\channels\\__init__.py",
+        "classes": {
+          "BaseChannel": {
+            "imported": true,
+            "module": "nanobot.channels.base",
+            "qualname": "BaseChannel",
+            "source_file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\channels\\base.py",
+            "source_line": 29
+          },
+          "ChannelManager": {
+            "imported": true,
+            "module": "nanobot.channels.manager",
+            "qualname": "ChannelManager",
+            "source_file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\channels\\manager.py",
+            "source_line": 100
+          },
+          "ChannelPlugin": {
+            "imported": true,
+            "module": "nanobot.channels.plugin",
+            "qualname": "ChannelPlugin",
+            "source_file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\channels\\plugin.py",
+            "source_line": 24
+          }
+        },
+        "channel_plugin_fields": [
+          "name",
+          "display_name",
+          "runtime",
+          "connector",
+          "setup",
+          "management",
+          "dependencies",
+          "default_enabled",
+          "settings_visible",
+          "capabilities",
+          "webui",
+          "reply_format",
+          "factory"
+        ],
+        "channel_plugin_is_dataclass": true,
+        "channel_manager_init_parameters": [
+          "self",
+          "config",
+          "bus",
+          "session_manager",
+          "settings_store",
+          "cron_service",
+          "local_trigger_store",
+          "webui_runtime_model_name",
+          "webui_refresh_runtime_config",
+          "webui_apply_state",
+          "webui_cron_pending_job_ids",
+          "webui_local_trigger_pending_ids",
+          "webui_static_dist",
+          "webui_socket",
+          "webui_runtime_surface",
+          "webui_runtime_capabilities",
+          "webui_mcp_runtime_snapshot",
+          "webui_mcp_reload",
+          "webui_mcp_apply_proxy",
+          "webui_image_generation_reload",
+          "webui_skill_state_action",
+          "webui_request_gateway_stop",
+          "webui_recovery_action",
+          "webui_subagent_manager",
+          "webui_discard_session",
+          "enqueue_if_idle",
+          "config_path",
+          "runtime_services"
+        ],
+        "channel_manager_init_has_runtime_services": true,
+        "channel_manager_init_source_file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\channels\\manager.py",
+        "channel_manager_init_source_line": 110,
+        "discover_plugins_def_line": 73,
+        "registry_file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\channels\\registry.py"
+      },
+      "notes": "BaseChannel, ChannelPlugin and ChannelManager are importable public names; this alone does not provide external discovery, DI or runtime loading (see later checks)."
+    },
+    {
+      "id": "tools_entrypoint_precedent",
+      "method": "static source inspection of installed nanobot/agent/tools/loader.py",
+      "status": "PASS",
+      "evidence": {
+        "file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\agent\\tools\\loader.py",
+        "entry_points_lines": [
+          {
+            "line": 7,
+            "text": "from importlib.metadata import entry_points"
+          },
+          {
+            "line": 71,
+            "text": "eps = entry_points(group=\"nanobot.tools\")"
+          }
+        ],
+        "nanobot_tools_group_lines": [
+          {
+            "line": 71,
+            "text": "eps = entry_points(group=\"nanobot.tools\")"
+          }
+        ]
+      },
+      "notes": "Upstream already discovers tool plugins through entry points (group 'nanobot.tools'); the channel registry has no equivalent mechanism on the unpatched distribution."
+    },
+    {
+      "id": "entrypoint_discovery_static",
+      "method": "static source inspection of installed nanobot/channels/registry.py",
+      "status": "PASS",
+      "evidence": {
+        "file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\channels\\registry.py",
+        "entry_points_identifier_lines": [
+          {
+            "line": 5,
+            "text": "from importlib.metadata import entry_points"
+          },
+          {
+            "line": 39,
+            "text": "points = entry_points(group=_CHANNEL_ENTRY_POINT_GROUP)"
+          }
+        ],
+        "nanobot_channels_group_literal_lines": [
+          {
+            "line": 20,
+            "text": "_CHANNEL_ENTRY_POINT_GROUP = \"nanobot.channels\""
+          }
+        ],
+        "pkgutil_scan_lines": [
+          {
+            "line": 3,
+            "text": "import pkgutil"
+          },
+          {
+            "line": 28,
+            "text": "for _, name, is_package in pkgutil.iter_modules(package.__path__)"
+          }
+        ],
+        "builtin_package_scan_lines": [
+          {
+            "line": 12,
+            "text": "has_channel_package,"
+          },
+          {
+            "line": 23,
+            "text": "def _channel_package_names() -> list[str]:"
+          },
+          {
+            "line": 29,
+            "text": "if is_package and has_channel_package(name)"
+          },
+          {
+            "line": 82,
+            "text": "for name in _channel_package_names():"
+          }
+        ],
+        "entry_points_used": true,
+        "nanobot_channels_group_literal_present": true,
+        "discover_plugins_def_line": 73
+      },
+      "notes": "Installed registry source references entry points with the 'nanobot.channels' group."
+    },
+    {
+      "id": "discovery_consumers_static",
+      "method": "AST call-site inspection of installed registry consumers (manager, CLI, onboarding, features)",
+      "status": "PASS",
+      "evidence": {
+        "files": {
+          "manager": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\channels\\manager.py",
+          "cli_commands": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\cli\\commands.py",
+          "cli_onboard": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\cli\\onboard.py",
+          "optional_features": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\optional_features.py",
+          "gateway_runtime": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\cli\\gateway_runtime.py"
+        },
+        "call_sites": {
+          "manager": [
+            {
+              "line": 361,
+              "call": "discover_plugins",
+              "function": "ChannelManager._init_channels"
+            },
+            {
+              "line": 562,
+              "call": "discover_plugins",
+              "function": "ChannelManager.apply_channel_feature_action"
+            }
+          ],
+          "cli_commands": [
+            {
+              "line": 264,
+              "call": "discover_plugins",
+              "function": "_onboard_plugins"
+            },
+            {
+              "line": 398,
+              "call": "discover_all",
+              "function": "channels_status"
+            },
+            {
+              "line": 421,
+              "call": "discover_all",
+              "function": "channels_login"
+            },
+            {
+              "line": 457,
+              "call": "discover_plugins",
+              "function": "plugins_list"
+            }
+          ],
+          "cli_onboard": [
+            {
+              "line": 1129,
+              "call": "discover_all",
+              "function": "_get_channel_info"
+            },
+            {
+              "line": 1154,
+              "call": "discover_all",
+              "function": "_get_channel_class"
+            }
+          ],
+          "optional_features": [
+            {
+              "line": 410,
+              "call": "discover_plugins",
+              "function": "_lookup_feature"
+            },
+            {
+              "line": 437,
+              "call": "discover_plugins",
+              "function": "optional_features_payload"
+            }
+          ],
+          "gateway_runtime": []
+        },
+        "manager_init_uses_discover_plugins": true,
+        "cli_plugins_list_uses_discover_plugins": true,
+        "cli_channels_status_uses_discover_all": true
+      },
+      "notes": "Channel discovery surfaces consume the registry: ChannelManager._init_channels, `nanobot plugins list`, `nanobot channels status`, onboarding and optional-feature checks. A channel absent from the registry is therefore absent from all of them."
+    },
+    {
+      "id": "gateway_injection_hook",
+      "method": "static AST/source inspection of installed nanobot/cli/gateway_runtime.py",
+      "status": "FAIL",
+      "evidence": {
+        "file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\cli\\gateway_runtime.py",
+        "channel_manager_calls": [
+          {
+            "line": 794,
+            "positional_arg_count": 2,
+            "keywords": [
+              "session_manager",
+              "cron_service",
+              "local_trigger_store",
+              "webui_runtime_model_name",
+              "webui_refresh_runtime_config",
+              "settings_store",
+              "webui_apply_state",
+              "webui_cron_pending_job_ids",
+              "webui_local_trigger_pending_ids",
+              "webui_static_dist",
+              "webui_socket",
+              "webui_runtime_surface",
+              "webui_runtime_capabilities",
+              "webui_mcp_runtime_snapshot",
+              "webui_mcp_reload",
+              "webui_mcp_apply_proxy",
+              "webui_image_generation_reload",
+              "webui_skill_state_action",
+              "webui_recovery_action",
+              "webui_request_gateway_stop",
+              "webui_subagent_manager",
+              "webui_discard_session",
+              "enqueue_if_idle",
+              "config_path"
+            ]
+          }
+        ],
+        "run_claimed_gateway_parameters": [
+          "config",
+          "port",
+          "gateway_instance",
+          "gateway_runtime",
+          "health_identity",
+          "open_browser_url",
+          "open_browser_ready_url",
+          "webui_static_dist",
+          "webui_bundle_mode",
+          "webui_runtime_surface",
+          "webui_runtime_capabilities",
+          "health_server_enabled",
+          "unconfigured_provider_error",
+          "webui_dev_server",
+          "update_startup",
+          "update_profile",
+          "endpoints"
+        ],
+        "run_claimed_gateway_injection_parameters": [],
+        "channel_manager_injection_kwargs": [],
+        "hook_search_patterns": [
+          "register_channel",
+          "channel_plugins",
+          "external_channels",
+          "channel_factory",
+          "runtime_services",
+          "add_channel"
+        ],
+        "hook_search_hits": [],
+        "gateway_mentions_discover_plugins": false
+      },
+      "notes": "No public channel injection/registration hook found: `_run_claimed_gateway` constructs ChannelManager directly and exposes no channel/plugin/runtime-services parameter; channels are discovered inside ChannelManager via discover_plugins(). On the unpatched 0.5.0 an external channel cannot be loaded by the upstream gateway; on the patched wheel the gateway still constructs ChannelManager directly, and entry-point discovery inside ChannelManager is what makes the external channel load (see runtime_loading / gateway_external_channel_path)."
+    },
+    {
+      "id": "entrypoint_discovery_dynamic",
+      "method": "temporary fake external channel package + dist-info on sys.path; importlib.metadata + discover_plugins()",
+      "status": "PASS",
+      "evidence": {
+        "external_channel_name": "nanoca_probe_ext",
+        "temporary_distribution": {
+          "name": "nanoca-probe-ext",
+          "version": "0.0.1",
+          "entry_point": "nanoca_probe_ext = nanoca_probe_ext.plugin:PLUGIN",
+          "root": "$EVIDENCE_ROOT\\probe\\tmp\\nanoca-probe-ext-t0mq2b2_",
+          "entry_points_txt": "[nanobot.channels]\nnanoca_probe_ext = nanoca_probe_ext.plugin:PLUGIN\n"
+        },
+        "entry_points_group": "nanobot.channels",
+        "entry_points_visible_to_importlib_metadata": [
+          "nanoca_fixture",
+          "nanoca_probe_ext"
+        ],
+        "external_entry_point_visible": true,
+        "discover_plugins_names": [
+          "dingtalk",
+          "discord",
+          "email",
+          "feishu",
+          "linear",
+          "matrix",
+          "mattermost",
+          "mochat",
+          "msteams",
+          "nanoca_fixture",
+          "nanoca_probe_ext",
+          "napcat",
+          "qq",
+          "signal",
+          "slack",
+          "telegram",
+          "websocket",
+          "wecom",
+          "weixin",
+          "whatsapp",
+          "whatsapp_agent"
+        ],
+        "discover_plugins_count": 21,
+        "external_discovered": true,
+        "external_plugin_descriptor": {
+          "name": "nanoca_probe_ext",
+          "display_name": "NanoCA Probe External Channel",
+          "runtime": "nanoca_probe_ext.runtime:ProbeExternalChannel",
+          "factory": "nanoca_probe_ext.factory:create_channel"
+        },
+        "external_runtime_class": "nanoca_probe_ext.runtime:ProbeExternalChannel",
+        "external_runtime_class_valid": true,
+        "targeted_discover_plugins_names": [
+          "nanoca_probe_ext"
+        ]
+      },
+      "notes": "The temporary external channel entry point (visible in importlib.metadata) is returned by discover_plugins(); the runtime target also resolves to a BaseChannel subclass."
+    },
+    {
+      "id": "di_factory_contract",
+      "method": "dataclass/signature introspection + dynamic factory resolution",
+      "status": "PASS",
+      "evidence": {
+        "external_channel_name": "nanoca_probe_ext",
+        "channel_plugin_fields": [
+          "name",
+          "display_name",
+          "runtime",
+          "connector",
+          "setup",
+          "management",
+          "dependencies",
+          "default_enabled",
+          "settings_visible",
+          "capabilities",
+          "webui",
+          "reply_format",
+          "factory"
+        ],
+        "has_factory_field": true,
+        "has_load_channel_factory": true,
+        "load_channel_factory_source_line": 123,
+        "channel_runtime_context": {
+          "imported_from_nanobot_channels": true,
+          "imported_from_nanobot_channels_context": true,
+          "fields": [
+            "config",
+            "bus",
+            "channel_config",
+            "channel_name",
+            "runtime_name",
+            "network",
+            "services"
+          ],
+          "has_services_field": true,
+          "module": "nanobot.channels.context",
+          "qualname": "ChannelRuntimeContext",
+          "source_file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\channels\\context.py",
+          "source_line": 14
+        },
+        "channel_manager_init": {
+          "has_runtime_services": true,
+          "parameters": [
+            "self",
+            "config",
+            "bus",
+            "session_manager",
+            "settings_store",
+            "cron_service",
+            "local_trigger_store",
+            "webui_runtime_model_name",
+            "webui_refresh_runtime_config",
+            "webui_apply_state",
+            "webui_cron_pending_job_ids",
+            "webui_local_trigger_pending_ids",
+            "webui_static_dist",
+            "webui_socket",
+            "webui_runtime_surface",
+            "webui_runtime_capabilities",
+            "webui_mcp_runtime_snapshot",
+            "webui_mcp_reload",
+            "webui_mcp_apply_proxy",
+            "webui_image_generation_reload",
+            "webui_skill_state_action",
+            "webui_request_gateway_stop",
+            "webui_recovery_action",
+            "webui_subagent_manager",
+            "webui_discard_session",
+            "enqueue_if_idle",
+            "config_path",
+            "runtime_services"
+          ],
+          "source_file": "$EVIDENCE_ROOT\\lead-prebuild\\venv\\Lib\\site-packages\\nanobot\\channels\\manager.py",
+          "source_line": 110
+        },
+        "dynamic_factory_resolution": {
+          "attempted": true,
+          "resolved": true,
+          "callable": true,
+          "target": "nanoca_probe_ext.factory:create_channel"
+        },
+        "required": {
+          "channel_plugin_factory_field": true,
+          "channel_plugin_load_channel_factory": true,
+          "channel_runtime_context_exported_from_nanobot_channels": true,
+          "channel_runtime_context_has_services": true,
+          "channel_manager_accepts_runtime_services": true,
+          "factory_target_resolves_to_callable": true
+        }
+      },
+      "notes": "ChannelPlugin.factory/load_channel_factory, ChannelRuntimeContext (with services) exported from nanobot.channels, and ChannelManager(runtime_services=...) are all present; the factory target resolves to a callable."
+    },
+    {
+      "id": "runtime_loading",
+      "method": "fresh ChannelManager with external channel enabled in config; entry-point auto-load + factory context",
+      "status": "PASS",
+      "evidence": {
+        "external_channel_name": "nanoca_probe_ext",
+        "config_enabled_channels": [
+          "nanoca_probe_ext"
+        ],
+        "runtime_services_supported": true,
+        "runtime_services_passed": true,
+        "runtime_services_marker_value": "nanoca-probe-runtime-services",
+        "factory_declared_in_entry_point_descriptor": true,
+        "manager_config_path": "$EVIDENCE_ROOT\\probe\\tmp\\nanoca-probe-57ujlm9a\\runtime-loading\\config.json",
+        "gateway_path": "nanobot.cli.gateway_runtime._run_claimed_gateway constructs ChannelManager directly; ChannelManager._init_channels calls discover_plugins() and builds enabled channels",
+        "manager_channels": [
+          "nanoca_probe_ext"
+        ],
+        "enabled_channels": [
+          "nanoca_probe_ext"
+        ],
+        "external_channel_auto_loaded": true,
+        "channel_class": "ProbeExternalChannel",
+        "channel_module": "nanoca_probe_ext.runtime",
+        "factory_context_delivered": true,
+        "context_type": "ChannelRuntimeContext",
+        "context_services": {
+          "probe_marker": "nanoca-probe-runtime-services"
+        },
+        "runtime_services_marker_delivered": true,
+        "conditions": {
+          "external_channel_auto_loaded": true,
+          "factory_context_delivered": true,
+          "runtime_services_marker_delivered": true
+        }
+      },
+      "notes": "A fresh ChannelManager with the external channel enabled in config auto-constructed it from the entry point; its factory received a ChannelRuntimeContext, and the injected runtime_services marker reached the channel (when runtime_services is supported)."
+    },
+    {
+      "id": "gateway_external_channel_path",
+      "method": "derived: static gateway/manager wiring + dynamic entry-point discovery + dynamic manager auto-load",
+      "status": "PASS",
+      "evidence": {
+        "gateway_constructs_channel_manager": true,
+        "manager_init_uses_discover_plugins": true,
+        "external_entry_point_discovered": true,
+        "external_channel_auto_loaded_from_config": true,
+        "gateway_channel_manager_call_lines": [
+          794
+        ],
+        "gateway_run_claimed_injection_parameters": [],
+        "manager_discover_plugins_call_lines": [
+          361,
+          562
+        ],
+        "external_discovered_plugin_names": [
+          "dingtalk",
+          "discord",
+          "email",
+          "feishu",
+          "linear",
+          "matrix",
+          "mattermost",
+          "mochat",
+          "msteams",
+          "nanoca_fixture",
+          "nanoca_probe_ext",
+          "napcat",
+          "qq",
+          "signal",
+          "slack",
+          "telegram",
+          "websocket",
+          "wecom",
+          "weixin",
+          "whatsapp",
+          "whatsapp_agent"
+        ],
+        "external_auto_loaded_channel": true,
+        "full_gateway_process_started": false
+      },
+      "notes": "Derived composition check (not a full gateway process): gateway source constructs ChannelManager directly, ChannelManager._init_channels calls discover_plugins(), the temporary external entry point is discovered, and a fresh ChannelManager auto-loads it from config. This is the mechanism by which the upstream gateway loads an entry-point channel on the patched wheel; a full `nanobot gateway` run is NOT_RUN in this probe (covered by the separate verification matrix)."
+    },
+    {
+      "id": "shim_constructor_injection",
+      "method": "public-API shim channel construction + executor injection + inbound handling",
+      "status": "PASS",
+      "evidence": {
+        "shim_channel_name": "nanoca_shim",
+        "channel_class": "nanoca.adapters.shim:ShimChannel",
+        "is_base_channel_subclass": true,
+        "executor_class": "nanoca.adapters.shim:PassthroughShimExecutor",
+        "executor_injected_via_constructor": true,
+        "executor_identity": "PassthroughShimExecutor:2487861514928",
+        "declared_capabilities": [
+          "construct a BaseChannel subclass with a constructor-injected executor using only public API",
+          "inject the prebuilt channel into the public ChannelManager.channels mapping after construction",
+          "delegate start/stop lifecycle to ChannelManager.start_all()/stop_all()",
+          "delegate outbound dispatch and enabled_channels/get_channel bookkeeping to ChannelManager"
+        ],
+        "declared_limitations": [
+          "not visible to nanobot.channels.registry.discover_plugins() (built-in packages only on 0.5.0)",
+          "not auto-loaded by a fresh ChannelManager from config",
+          "not visible to `nanobot plugins list`, `nanobot channels status`, onboarding or WebUI discovery",
+          "upstream `nanobot gateway` builds ChannelManager directly and exposes no channel-registration hook",
+          "no factory/runtime-context/services injection: the executor is reachable only via direct construction"
+        ],
+        "handle_message_returned": true,
+        "executor_call_count": 1,
+        "executor_received_envelope": true,
+        "inbound_message": {
+          "channel": "nanoca_shim",
+          "sender_id": "user-1",
+          "chat_id": "chat-1",
+          "content": "hello shim"
+        }
+      },
+      "notes": "Public-API construction with a constructor-injected executor works; the shim channel handles an inbound message through the inherited BaseChannel._handle_message hook and the executor receives the envelope."
+    },
+    {
+      "id": "shim_manager_lifecycle",
+      "method": "shim channel registered into manager.channels; ChannelManager.start_all/stop_all + outbound dispatch",
+      "status": "PASS",
+      "evidence": {
+        "shim_channel_name": "nanoca_shim",
+        "manager_channels_before_injection": [],
+        "manager_channels_after_injection": [
+          "nanoca_shim"
+        ],
+        "get_channel_returns_injected_channel": true,
+        "enabled_channels_contains_shim": true,
+        "manager_status_before_start": {
+          "enabled": true,
+          "running": false,
+          "state": "stopped",
+          "owner": "nanoca_shim",
+          "instance_id": "default"
+        },
+        "outbound_message_content": "shim outbound ping",
+        "lifecycle_owner": "nanobot.channels.manager.ChannelManager.start_all/stop_all",
+        "started": true,
+        "running_during_manager_lifecycle": true,
+        "start_count": 1,
+        "stop_count": 1,
+        "outbound_dispatched": true,
+        "sent_message_contents": [
+          "shim outbound ping"
+        ],
+        "stopped": true,
+        "start_all_task_done": true,
+        "error": null
+      },
+      "notes": "A prebuilt shim channel registered into manager.channels is started and stopped by ChannelManager.start_all()/stop_all(), and outbound messages are dispatched to it by the manager."
+    },
+    {
+      "id": "shim_discoverable_by_upstream",
+      "method": "upstream discover_plugins() and fresh ChannelManager auto-load for the shim channel",
+      "status": "FAIL",
+      "evidence": {
+        "shim_channel_name": "nanoca_shim",
+        "entry_point_group": "nanobot.channels",
+        "entry_point_names": [
+          "nanoca_fixture"
+        ],
+        "shim_channel_has_entry_point": false,
+        "discover_plugins_contains_shim": false,
+        "fresh_manager_with_config_enabled_autoloads_shim": false,
+        "declared_capabilities": [
+          "construct a BaseChannel subclass with a constructor-injected executor using only public API",
+          "inject the prebuilt channel into the public ChannelManager.channels mapping after construction",
+          "delegate start/stop lifecycle to ChannelManager.start_all()/stop_all()",
+          "delegate outbound dispatch and enabled_channels/get_channel bookkeeping to ChannelManager"
+        ],
+        "declared_limitations": [
+          "not visible to nanobot.channels.registry.discover_plugins() (built-in packages only on 0.5.0)",
+          "not auto-loaded by a fresh ChannelManager from config",
+          "not visible to `nanobot plugins list`, `nanobot channels status`, onboarding or WebUI discovery",
+          "upstream `nanobot gateway` builds ChannelManager directly and exposes no channel-registration hook",
+          "no factory/runtime-context/services injection: the executor is reachable only via direct construction"
+        ]
+      },
+      "notes": "The shim channel is neither returned by discover_plugins() nor auto-loaded from config by a fresh ChannelManager. This confirms the shim limitation (expected on unpatched 0.5.0 and still true on the patched wheel, because a shim channel has no 'nanobot.channels' entry point)."
+    }
+  ],
+  "verdicts": {
+    "PUBLIC_EXTENSION": true,
+    "EXTERNAL_CHANNEL_DISCOVERY": true,
+    "DI_CONTRACT": true,
+    "RUNTIME_LOADING": true,
+    "SHIM_PARTIAL_CAPABILITY": true,
+    "SHIM_SUFFICIENT": false,
+    "PATCH_PRESENT": true,
+    "PATCH_REQUIRED": false,
+    "ZERO_PATCH_POSSIBLE": false
+  },
+  "verdict_basis": {
+    "PUBLIC_EXTENSION": [
+      "public_extension"
+    ],
+    "EXTERNAL_CHANNEL_DISCOVERY": [
+      "entrypoint_discovery_static",
+      "entrypoint_discovery_dynamic"
+    ],
+    "DI_CONTRACT": [
+      "di_factory_contract"
+    ],
+    "RUNTIME_LOADING": [
+      "runtime_loading"
+    ],
+    "SHIM_PARTIAL_CAPABILITY": [
+      "shim_constructor_injection",
+      "shim_manager_lifecycle"
+    ],
+    "SHIM_SUFFICIENT": [
+      "shim_constructor_injection",
+      "shim_manager_lifecycle",
+      "shim_discoverable_by_upstream",
+      "gateway_injection_hook"
+    ],
+    "PATCH_PRESENT": [
+      "entrypoint_discovery_static",
+      "entrypoint_discovery_dynamic",
+      "di_factory_contract"
+    ],
+    "PATCH_REQUIRED": [
+      "public_extension",
+      "runtime_loading"
+    ],
+    "ZERO_PATCH_POSSIBLE": [
+      "public_extension",
+      "entrypoint_discovery_static",
+      "entrypoint_discovery_dynamic",
+      "di_factory_contract",
+      "runtime_loading"
+    ]
+  },
+  "verdict_notes": {
+    "PUBLIC_EXTENSION": "BaseChannel, ChannelPlugin and ChannelManager are importable from the installed nanobot distribution.",
+    "EXTERNAL_CHANNEL_DISCOVERY": "Installed registry source uses entry points in group 'nanobot.channels' AND a temporary external channel plugin with a real dist-info entry point is returned by discover_plugins().",
+    "DI_CONTRACT": "ChannelPlugin exposes a 'factory' field + load_channel_factory(), ChannelRuntimeContext is exported from nanobot.channels with a 'services' field, ChannelManager.__init__ accepts runtime_services, and the factory target resolves to a callable.",
+    "RUNTIME_LOADING": "A fresh ChannelManager with the external channel enabled in config auto-constructs that channel from the entry point (and delivers runtime_services through the factory context when supported).",
+    "SHIM_PARTIAL_CAPABILITY": "A public-API shim can construct a BaseChannel subclass with a constructor-injected executor and delegate lifecycle/dispatch to ChannelManager after registering into manager.channels.",
+    "SHIM_SUFFICIENT": "Shim partial capability AND the shim channel is discoverable/auto-loaded by upstream AND the upstream gateway exposes a channel injection hook. All conditions must hold.",
+    "PATCH_PRESENT": "The installed distribution exposes both external entry-point discovery and the DI/factory contract.",
+    "PATCH_REQUIRED": "The public channel classes exist but runtime loading of an external channel does not work with the installed distribution; an upstream patch is required for this environment.",
+    "ZERO_PATCH_POSSIBLE": "Extension points are present, external runtime loading works, and the installed distribution version has no local (+...) segment, i.e. an unmodified upstream release already provides them. False on the unpatched baseline and false on our locally patched wheel; it documents how a future zero-patch path would be proven."
+  }
+}

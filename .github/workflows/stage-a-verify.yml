@@ -1,0 +1,88 @@
+name: Stage A verification
+
+# Minimal, verification-only CI for the NanoCA Stage A gate.
+# It reuses the local gate (scripts/verify.ps1 / scripts/verify.sh -> verify.py)
+# on Windows and Ubuntu. No publishing, tagging, releasing, merging or secrets.
+# Draft pull requests are verified on every push (pull_request synchronize).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Ubuntu
+            os: ubuntu-latest
+          - platform: Windows
+            os: windows-latest
+    steps:
+      - name: Check out the pull request head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      # Driver Python (>= 3.11) only. The gate creates and verifies the locked
+      # Python 3.12.13, uv 0.13.10 and Hatchling 1.33.0 toolchain from
+      # upstream/nanobot.lock; version drift fails closed.
+      - name: Set up driver Python (3.12)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install locked uv 0.13.10
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check "uv==0.13.10"
+          uv --version
+
+      # Covers: toolchain/upstream lock checks, patch SHA-256 and git apply,
+      # NanoCA wheel build/install, verify-pin, NanoCA tests, Nanobot channel
+      # regression, key CLI checks and the public-path scan. Evidence and build
+      # roots stay outside the checkout so verify-pin's import-boundary check
+      # sees the installed nanobot package rather than a repository-local venv.
+      - name: Run Stage A verification gate (Ubuntu)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          NANOCA_EVIDENCE_DIR: ${{ runner.temp }}/nanoca-evidence
+          NANOCA_BUILD_ROOT: ${{ runner.temp }}/nanoca-build
+        run: sh scripts/verify.sh
+
+      - name: Run Stage A verification gate (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          NANOCA_EVIDENCE_DIR: ${{ runner.temp }}/nanoca-evidence
+          NANOCA_BUILD_ROOT: ${{ runner.temp }}/nanoca-build
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1
+
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-a-evidence-${{ matrix.platform }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/nanoca-evidence/verify-summary.json
+            ${{ runner.temp }}/nanoca-evidence/verify-pin.json
+            ${{ runner.temp }}/nanoca-evidence/probe-final.json
+            ${{ runner.temp }}/nanoca-evidence/build-manifest.json
+            ${{ runner.temp }}/nanoca-evidence/logs/
+            ${{ runner.temp }}/nanoca-evidence/build-logs/

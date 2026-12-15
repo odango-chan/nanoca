@@ -1,0 +1,121 @@
+{
+  "checks": [
+    {
+      "detail": "schema=nanoca.upstream-lock/v1 expected=nanoca.upstream-lock/v1",
+      "evidence": [],
+      "id": "lock.schema",
+      "status": "PASS"
+    },
+    {
+      "detail": "repository=https://github.com/HKUDS/nanobot tag=v0.5.0 commit=55265dcede0f97d79f2c68ad61aaa6164d4fe9b3 distribution=nanobot-ai version=0.5.0",
+      "evidence": [],
+      "id": "lock.upstream_pin",
+      "status": "PASS"
+    },
+    {
+      "detail": "mode=minimal-patch local_version=0.5.0+nanoca.1 patches=3",
+      "evidence": [
+        "expected_distribution=nanobot-ai==0.5.0+nanoca.1",
+        "entry_point_group=nanobot.channels"
+      ],
+      "id": "lock.integration_mode",
+      "status": "PASS"
+    },
+    {
+      "detail": "python=3.12.13 uv=0.13.10 hatchling=1.33.0 filelock=4.6.0 loguru=0.8.0 build_packages=['filelock', 'hatchling', 'loguru', 'packaging', 'pathspec', 'pluggy', 'tomlkit', 'trove-classifiers'] windows_only=['colorama', 'win32-setctime'] pytest=9.2.0 pytest-asyncio=1.5.0 lark-oapi=1.9.0",
+      "evidence": [
+        "upstream/nanobot.lock#toolchain"
+      ],
+      "id": "lock.toolchain",
+      "status": "PASS"
+    },
+    {
+      "detail": "series=['0001-channel-entry-point-discovery.patch', '0002-channel-factory-runtime-context.patch', '0003-channel-extension-docs.patch'] lock.order=['0001-channel-entry-point-discovery.patch', '0002-channel-factory-runtime-context.patch', '0003-channel-extension-docs.patch']",
+      "evidence": [
+        "patches/nanobot/series"
+      ],
+      "id": "patches.series",
+      "status": "PASS"
+    },
+    {
+      "detail": "order_ok=True missing=[] sha256_mismatched=[] count=3",
+      "evidence": [
+        "patches/nanobot/0001-channel-entry-point-discovery.patch SHA-256=91f2ad33038bbdbb849d094ba5c6bc751ba100169030651a2ec5d0dde75644e3",
+        "patches/nanobot/0002-channel-factory-runtime-context.patch SHA-256=e795dcbd1cf07e3c3b74cdc51df895d5d899a47845bace14fa674ee0cf8c4378",
+        "patches/nanobot/0003-channel-extension-docs.patch SHA-256=073d30a065d4cc3b969082172a68956645806e984f07a3f84a6ace76beb8ed96"
+      ],
+      "id": "patches.files",
+      "status": "PASS"
+    },
+    {
+      "detail": "files=['LICENSE', 'THIRD_PARTY_NOTICES.md'] missing=[] sha256_mismatched=[]",
+      "evidence": [
+        "LICENSE SHA-256=f69260cd9a0a4e074c3d5e7140989303042fa3626a7564d9bb6893043e0d4fce",
+        "THIRD_PARTY_NOTICES.md SHA-256=cb25bb18de671cc1f00dc5bb8810877584025545e94d586afd05af79ba3d05ac"
+      ],
+      "id": "license.retained",
+      "status": "PASS"
+    },
+    {
+      "detail": "path=docs/upstream/nanobot-v0.5.0-README.md sha256_expected=16260c7e452d47011868833083a4702daff7c5b5fe525b001995a4db5ee73253",
+      "evidence": [
+        "docs/upstream/nanobot-v0.5.0-README.md"
+      ],
+      "id": "provenance.upstream_readme",
+      "status": "PASS"
+    },
+    {
+      "detail": "markers_present=[] vendored_dirs=[] gitmodules=False pyproject.name=nanoca",
+      "evidence": [
+        "upstream/nanobot.lock"
+      ],
+      "id": "source.no_vendored_upstream",
+      "status": "PASS"
+    },
+    {
+      "detail": "installed=0.5.0+nanoca.1 expected=0.5.0+nanoca.1",
+      "evidence": [
+        "nanobot-ai==0.5.0+nanoca.1"
+      ],
+      "id": "distribution.installed",
+      "status": "PASS"
+    },
+    {
+      "detail": "module=$EVIDENCE_ROOT\\venv\\Lib\\site-packages\\nanobot\\__init__.py inside_repo=False nanobot.__version__=0.5.0+nanoca.1",
+      "evidence": [
+        "$EVIDENCE_ROOT\\venv\\Lib\\site-packages\\nanobot\\__init__.py"
+      ],
+      "id": "distribution.import",
+      "status": "PASS"
+    },
+    {
+      "detail": "nanoca==0.1.0 group=nanobot.channels names=['nanoca_fixture']",
+      "evidence": [
+        "nanobot.channels -> nanoca_fixture"
+      ],
+      "id": "entry_point.registration",
+      "status": "PASS"
+    },
+    {
+      "detail": "python=3.12.13 requires>=3.11",
+      "evidence": [],
+      "id": "python.version",
+      "status": "PASS"
+    }
+  ],
+  "environment": {
+    "implementation": "CPython",
+    "machine": "AMD64",
+    "packages": {
+      "nanobot-ai": "0.5.0+nanoca.1",
+      "nanoca": "0.1.0",
+      "pytest": "9.2.0",
+      "pytest-asyncio": "1.5.0"
+    },
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.13"
+  },
+  "ok": true,
+  "repoRoot": "$WORKSPACE",
+  "schema": "nanoca.pin-verification/v1"
+}

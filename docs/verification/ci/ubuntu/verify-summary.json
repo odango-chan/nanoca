@@ -1,0 +1,526 @@
+{
+  "buildManifest": "$EVIDENCE_ROOT/build-manifest.json",
+  "buildRoot": "$BUILD_ROOT",
+  "checks": {
+    "buildToolchain": {
+      "python": {
+        "actual": "3.12.13",
+        "locked": "3.12.13"
+      },
+      "requirements": {
+        "filelock": {
+          "actual": "4.6.0",
+          "locked": "4.6.0"
+        },
+        "hatchling": {
+          "actual": "1.33.0",
+          "locked": "1.33.0"
+        },
+        "loguru": {
+          "actual": "0.8.0",
+          "locked": "0.8.0"
+        },
+        "packaging": {
+          "actual": "26.4",
+          "locked": "26.4"
+        },
+        "pathspec": {
+          "actual": "1.1.1",
+          "locked": "1.1.1"
+        },
+        "pluggy": {
+          "actual": "1.7.0",
+          "locked": "1.7.0"
+        },
+        "tomlkit": {
+          "actual": "0.15.3",
+          "locked": "0.15.3"
+        },
+        "trove-classifiers": {
+          "actual": "2026.9.21.13",
+          "locked": "2026.9.21.13"
+        }
+      },
+      "status": "PASS",
+      "uv": {
+        "actual": "0.13.10",
+        "locked": "0.13.10",
+        "version_string": "uv 0.13.10 (x86_64-unknown-linux-gnu)"
+      }
+    },
+    "installedToolchain": {
+      "packages": {
+        "nanobot-ai": "0.5.0+nanoca.1",
+        "nanoca": "0.1.0",
+        "pytest": "9.2.0",
+        "pytest-asyncio": "1.5.0"
+      },
+      "python": "3.12.13"
+    },
+    "nanocaTests": {
+      "passed": 51
+    },
+    "patchedSourceDir": "$BUILD_ROOT/upstream-src/nanobot-v0.5.0",
+    "patches": [
+      {
+        "file": "0001-channel-entry-point-discovery.patch",
+        "lockSha256": "91f2ad33038bbdbb849d094ba5c6bc751ba100169030651a2ec5d0dde75644e3",
+        "sha256": "91f2ad33038bbdbb849d094ba5c6bc751ba100169030651a2ec5d0dde75644e3",
+        "status": "PASS"
+      },
+      {
+        "file": "0002-channel-factory-runtime-context.patch",
+        "lockSha256": "e795dcbd1cf07e3c3b74cdc51df895d5d899a47845bace14fa674ee0cf8c4378",
+        "sha256": "e795dcbd1cf07e3c3b74cdc51df895d5d899a47845bace14fa674ee0cf8c4378",
+        "status": "PASS"
+      },
+      {
+        "file": "0003-channel-extension-docs.patch",
+        "lockSha256": "073d30a065d4cc3b969082172a68956645806e984f07a3f84a6ace76beb8ed96",
+        "sha256": "073d30a065d4cc3b969082172a68956645806e984f07a3f84a6ace76beb8ed96",
+        "status": "PASS"
+      }
+    ],
+    "publicPaths": {
+      "filesScanned": 134,
+      "findings": [],
+      "ok": true,
+      "patterns": [
+        "windows-user-profile",
+        "wsl-windows-profile",
+        "posix-home",
+        "macos-home",
+        "file-uri-local",
+        "short-profile"
+      ]
+    },
+    "smoke": {
+      "agent_runner": "nanobot.agent.runner.AgentRunner",
+      "base_channel": "nanobot.channels.base.BaseChannel",
+      "builtin_plugins_present": [
+        "discord",
+        "email",
+        "slack",
+        "telegram",
+        "websocket"
+      ],
+      "channel_manager": "nanobot.channels.manager.ChannelManager",
+      "channel_manager_runtime_services_param": true,
+      "channel_plugin": "nanobot.channels.plugin.ChannelPlugin",
+      "channel_plugin_factory_field": true,
+      "channel_plugin_load_factory_method": true,
+      "channel_plugins": [
+        "dingtalk",
+        "discord",
+        "email",
+        "feishu",
+        "linear",
+        "matrix",
+        "mattermost",
+        "mochat",
+        "msteams",
+        "nanoca_fixture",
+        "napcat",
+        "qq",
+        "signal",
+        "slack",
+        "telegram",
+        "websocket",
+        "wecom",
+        "weixin",
+        "whatsapp",
+        "whatsapp_agent"
+      ],
+      "channel_runtime_context": "nanobot.channels.context.ChannelRuntimeContext",
+      "entry_point_group": "nanobot.channels",
+      "entry_point_names": [
+        "nanoca_fixture"
+      ],
+      "fixture_plugin_present": true,
+      "fixture_runtime_class": "nanoca.channels.fixture.runtime.FixtureChannel",
+      "nanobot_ai_dist": "0.5.0+nanoca.1",
+      "nanobot_file": "$EVIDENCE_ROOT/venv/lib/python3.12/site-packages/nanobot/__init__.py",
+      "nanobot_version": "0.5.0+nanoca.1",
+      "nanoca_dist": "0.1.0",
+      "nanoca_version": "0.1.0",
+      "python": "3.12.13",
+      "tool_registry": "nanobot.agent.tools.registry.ToolRegistry"
+    },
+    "upstreamRegression": {
+      "passed": 108
+    },
+    "upstreamTestSelectors": [
+      "tests/channels/test_channel_plugins.py",
+      "tests/channels/test_base_channel.py",
+      "tests/channels/test_channel_contracts.py",
+      "tests/channels/test_channel_manager_compaction_notices.py",
+      "tests/channels/test_channel_manager_concurrency.py",
+      "tests/channels/test_channel_manager_delta_coalescing.py",
+      "tests/channels/test_channel_manager_hot_reload.py",
+      "tests/channels/test_channel_manager_reasoning.py",
+      "tests/channels/test_channel_entry_points.py",
+      "tests/channels/test_channel_factory.py"
+    ],
+    "upstreamToolchain": {
+      "packages": {
+        "lark-oapi": "1.9.0",
+        "nanobot-ai": "0.5.0+nanoca.1"
+      },
+      "python": "3.12.13"
+    },
+    "wheel": {
+      "containsLicense": true,
+      "containsPatchedContext": true,
+      "containsPatchedRegistry": true,
+      "containsThirdPartyNotices": true,
+      "filenameMatchesLock": true,
+      "metadataName": "nanobot-ai",
+      "metadataVersion": "0.5.0+nanoca.1",
+      "sha256": "b529aedcc8238ecfc9040e84fcc89d7d6da9720178977d9aca8041e4b521b968",
+      "sizeBytes": 2493555,
+      "versionMatchesLocalVersion": true
+    }
+  },
+  "environment": {
+    "git": "git version 2.56.1",
+    "implementation": "CPython",
+    "machine": "x86_64",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "python": "3.12.16",
+    "uv": "uv 0.13.10 (x86_64-unknown-linux-gnu)"
+  },
+  "evidenceDir": "$EVIDENCE_ROOT",
+  "finishedAt": "2026-12-15T07:22:15Z",
+  "git": {
+    "branch": "HEAD",
+    "head": "3e933a089395c777c88b230210a1a2d657ad211f",
+    "status": ""
+  },
+  "lock": {
+    "commit": "55265dcede0f97d79f2c68ad61aaa6164d4fe9b3",
+    "localVersion": "0.5.0+nanoca.1",
+    "tag": "v0.5.0",
+    "version": "0.5.0",
+    "wheel": "nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl"
+  },
+  "ok": true,
+  "platform": "linux",
+  "repository": "$WORKSPACE",
+  "schema": "nanoca.verification-summary/v1",
+  "startedAt": "2026-12-15T07:21:52Z",
+  "steps": [
+    {
+      "command": "check_public_paths.scan_tracked_paths(REPO_ROOT)",
+      "cwd": "$WORKSPACE",
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/public-path-scan.log",
+      "name": "public-path-scan",
+      "status": "PASS"
+    },
+    {
+      "command": "sh $WORKSPACE/scripts/build-upstream-wheel.sh --build-root $BUILD_ROOT --lock $WORKSPACE/upstream/nanobot.lock",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 4.75,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/00-build-upstream-wheel.log",
+      "name": "00-build-upstream-wheel",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "/opt/hostedtoolcache/Python/3.12.16/x64/bin/uv venv --python 3.12.13 --seed --clear $EVIDENCE_ROOT/venv",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.16,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/01-create-venv.log",
+      "name": "01-create-venv",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "/opt/hostedtoolcache/Python/3.12.16/x64/bin/uv pip install --python $EVIDENCE_ROOT/venv/bin/python $BUILD_ROOT/dist/nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 1.26,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/02-install-patched-wheel.log",
+      "name": "02-install-patched-wheel",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "/opt/hostedtoolcache/Python/3.12.16/x64/bin/uv pip install --python $EVIDENCE_ROOT/venv/bin/python pytest==9.2.0 pytest-asyncio==1.5.0",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.16,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/03-install-dev-tools.log",
+      "name": "03-install-dev-tools",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "/opt/hostedtoolcache/Python/3.12.16/x64/bin/uv pip install --python $EVIDENCE_ROOT/venv/bin/python --no-deps -e $WORKSPACE",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.43,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/04-install-nanoca-editable.log",
+      "name": "04-install-nanoca-editable",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "/opt/hostedtoolcache/Python/3.12.16/x64/bin/uv pip check --python $EVIDENCE_ROOT/venv/bin/python",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.01,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/05-uv-pip-check.log",
+      "name": "05-uv-pip-check",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "$EVIDENCE_ROOT/venv/bin/python -c '\nimport importlib.metadata as metadata\nimport json\nimport platform\nimport sys\n\nresult = {\"python\": platform.python_version(), \"packages\": {}}\nfor name in sys.argv[1:]:\n    try:\n        result[\"packages\"][name] = metadata.version(name)\n    except metadata.PackageNotFoundError:\n        result[\"packages\"][name] = None\nprint(\"NANOCA_TOOLCHAIN_JSON=\" + json.dumps(result, sort_keys=True))\n' nanobot-ai nanoca pytest pytest-asyncio",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.06,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/05b-verify-installed-toolchain.log",
+      "name": "05b-verify-installed-toolchain",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "$EVIDENCE_ROOT/venv/bin/python -c '\nimport dataclasses\nimport importlib.metadata as metadata\nimport inspect\nimport json\nimport sys\n\nimport nanobot\nimport nanoca\nfrom nanobot.agent.runner import AgentRunner\nfrom nanobot.agent.tools.registry import ToolRegistry\nfrom nanobot.channels.base import BaseChannel\nfrom nanobot.channels.context import ChannelRuntimeContext\nfrom nanobot.channels.manager import ChannelManager\nfrom nanobot.channels.plugin import ChannelPlugin\nfrom nanobot.channels.registry import discover_plugins, load_channel_class\n\nplugins = discover_plugins()\nresult = {\n    \"nanobot_version\": getattr(nanobot, \"__version__\", None),\n    \"nanobot_file\": getattr(nanobot, \"__file__\", None),\n    \"nanobot_ai_dist\": metadata.version(\"nanobot-ai\"),\n    \"nanoca_version\": getattr(nanoca, \"__version__\", None),\n    \"nanoca_dist\": metadata.version(\"nanoca\"),\n    \"agent_runner\": f\"{AgentRunner.__module__}.{AgentRunner.__qualname__}\",\n    \"tool_registry\": f\"{ToolRegistry.__module__}.{ToolRegistry.__qualname__}\",\n    \"channel_manager\": f\"{ChannelManager.__module__}.{ChannelManager.__qualname__}\",\n    \"base_channel\": f\"{BaseChannel.__module__}.{BaseChannel.__qualname__}\",\n    \"channel_plugin\": f\"{ChannelPlugin.__module__}.{ChannelPlugin.__qualname__}\",\n    \"channel_runtime_context\": f\"{ChannelRuntimeContext.__module__}.{ChannelRuntimeContext.__qualname__}\",\n    \"channel_plugin_factory_field\": \"factory\" in {f.name for f in dataclasses.fields(ChannelPlugin)},\n    \"channel_plugin_load_factory_method\": hasattr(ChannelPlugin, \"load_channel_factory\"),\n    \"channel_manager_runtime_services_param\": \"runtime_services\" in inspect.signature(ChannelManager.__init__).parameters,\n    \"entry_point_group\": \"nanobot.channels\",\n    \"entry_point_names\": sorted(ep.name for ep in metadata.entry_points(group=\"nanobot.channels\")),\n    \"channel_plugins\": sorted(plugins),\n    \"fixture_plugin_present\": \"nanoca_fixture\" in plugins,\n    \"builtin_plugins_present\": sorted({\"telegram\", \"discord\", \"slack\", \"email\", \"websocket\"} & set(plugins)),\n    \"fixture_runtime_class\": f\"{load_channel_class('\"'\"'nanoca_fixture'\"'\"').__module__}.{load_channel_class('\"'\"'nanoca_fixture'\"'\"').__qualname__}\",\n    \"python\": sys.version.split()[0],\n}\nprint(\"NANOCA_SMOKE_JSON=\" + json.dumps(result, sort_keys=True))\n'",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 1.48,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/06-smoke-imports.log",
+      "name": "06-smoke-imports",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "$EVIDENCE_ROOT/venv/bin/nanobot --version",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.91,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/07-nanobot-version.log",
+      "name": "07-nanobot-version",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "$EVIDENCE_ROOT/venv/bin/nanobot --help",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.7,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/08-nanobot-help.log",
+      "name": "08-nanobot-help",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "$EVIDENCE_ROOT/venv/bin/nanobot plugins list",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.63,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/09-nanobot-plugins-list.log",
+      "name": "09-nanobot-plugins-list",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "$EVIDENCE_ROOT/venv/bin/nanoca version",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.03,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/10-nanoca-version.log",
+      "name": "10-nanoca-version",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "$EVIDENCE_ROOT/venv/bin/nanoca verify-pin --repo-root $WORKSPACE --json $EVIDENCE_ROOT/verify-pin.json",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.09,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/11-nanoca-verify-pin.log",
+      "name": "11-nanoca-verify-pin",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "$EVIDENCE_ROOT/venv/bin/nanoca probe --json $EVIDENCE_ROOT/probe-final.json",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.63,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/12-nanoca-probe.log",
+      "name": "12-nanoca-probe",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "$EVIDENCE_ROOT/venv/bin/python -m pytest tests -q -rs -p no:cacheprovider -o asyncio_default_fixture_loop_scope=function",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 4.13,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/13-nanoca-pytest.log",
+      "name": "13-nanoca-pytest",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "/opt/hostedtoolcache/Python/3.12.16/x64/bin/uv venv --python 3.12.13 --seed --clear $EVIDENCE_ROOT/venv-upstream",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.02,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/14a-create-upstream-venv.log",
+      "name": "14a-create-upstream-venv",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "/opt/hostedtoolcache/Python/3.12.16/x64/bin/uv pip install --python $EVIDENCE_ROOT/venv-upstream/bin/python $BUILD_ROOT/dist/nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.19,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/14b-upstream-install-wheel.log",
+      "name": "14b-upstream-install-wheel",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "/opt/hostedtoolcache/Python/3.12.16/x64/bin/uv pip install --python $EVIDENCE_ROOT/venv-upstream/bin/python pytest==9.2.0 pytest-asyncio==1.5.0",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.02,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/14c-upstream-install-dev-tools.log",
+      "name": "14c-upstream-install-dev-tools",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "/opt/hostedtoolcache/Python/3.12.16/x64/bin/uv pip install --python $EVIDENCE_ROOT/venv-upstream/bin/python lark-oapi==1.9.0",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.87,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/14c2-upstream-install-channel-deps.log",
+      "name": "14c2-upstream-install-channel-deps",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "$EVIDENCE_ROOT/venv-upstream/bin/python -c '\nimport importlib.metadata as metadata\nimport json\nimport platform\nimport sys\n\nresult = {\"python\": platform.python_version(), \"packages\": {}}\nfor name in sys.argv[1:]:\n    try:\n        result[\"packages\"][name] = metadata.version(name)\n    except metadata.PackageNotFoundError:\n        result[\"packages\"][name] = None\nprint(\"NANOCA_TOOLCHAIN_JSON=\" + json.dumps(result, sort_keys=True))\n' nanobot-ai lark-oapi",
+      "cwd": "$WORKSPACE",
+      "durationSeconds": 0.06,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/14c3-verify-upstream-toolchain.log",
+      "name": "14c3-verify-upstream-toolchain",
+      "output": "",
+      "status": "PASS"
+    },
+    {
+      "command": "$EVIDENCE_ROOT/venv-upstream/bin/python -m pytest tests/channels/test_channel_plugins.py tests/channels/test_base_channel.py tests/channels/test_channel_contracts.py tests/channels/test_channel_manager_compaction_notices.py tests/channels/test_channel_manager_concurrency.py tests/channels/test_channel_manager_delta_coalescing.py tests/channels/test_channel_manager_hot_reload.py tests/channels/test_channel_manager_reasoning.py tests/channels/test_channel_entry_points.py tests/channels/test_channel_factory.py -q -rs -p no:cacheprovider -o asyncio_default_fixture_loop_scope=function",
+      "cwd": "$EVIDENCE_ROOT/upstream-tests",
+      "durationSeconds": 6.22,
+      "exitCode": 0,
+      "log": "$EVIDENCE_ROOT/logs/14d-upstream-regression.log",
+      "name": "14d-upstream-regression",
+      "output": "",
+      "status": "PASS"
+    }
+  ],
+  "toolchain": {
+    "build": {
+      "lock": "upstream/nanobot.lock#toolchain",
+      "python": {
+        "actual": "3.12.13",
+        "locked": "3.12.13"
+      },
+      "requirements": {
+        "filelock": {
+          "actual": "4.6.0",
+          "locked": "4.6.0"
+        },
+        "hatchling": {
+          "actual": "1.33.0",
+          "locked": "1.33.0"
+        },
+        "loguru": {
+          "actual": "0.8.0",
+          "locked": "0.8.0"
+        },
+        "packaging": {
+          "actual": "26.4",
+          "locked": "26.4"
+        },
+        "pathspec": {
+          "actual": "1.1.1",
+          "locked": "1.1.1"
+        },
+        "pluggy": {
+          "actual": "1.7.0",
+          "locked": "1.7.0"
+        },
+        "tomlkit": {
+          "actual": "0.15.3",
+          "locked": "0.15.3"
+        },
+        "trove-classifiers": {
+          "actual": "2026.9.21.13",
+          "locked": "2026.9.21.13"
+        }
+      },
+      "uv": {
+        "actual": "0.13.10",
+        "locked": "0.13.10",
+        "version_string": "uv 0.13.10 (x86_64-unknown-linux-gnu)"
+      }
+    },
+    "driver": {
+      "implementation": "CPython",
+      "python": "3.12.16",
+      "uv": "uv 0.13.10 (x86_64-unknown-linux-gnu)"
+    },
+    "installed": {
+      "packages": {
+        "nanobot-ai": "0.5.0+nanoca.1",
+        "nanoca": "0.1.0",
+        "pytest": "9.2.0",
+        "pytest-asyncio": "1.5.0"
+      },
+      "python": "3.12.13"
+    },
+    "locked": {
+      "build": {
+        "filelock": "4.6.0",
+        "hatchling": "1.33.0",
+        "loguru": "0.8.0",
+        "packaging": "26.4",
+        "pathspec": "1.1.1",
+        "pluggy": "1.7.0",
+        "tomlkit": "0.15.3",
+        "trove-classifiers": "2026.9.21.13"
+      },
+      "build_windows": {
+        "colorama": "0.4.6",
+        "win32-setctime": "1.2.1"
+      },
+      "lark-oapi": "1.9.0",
+      "pytest": "9.2.0",
+      "pytest-asyncio": "1.5.0",
+      "python": "3.12.13",
+      "uv": "0.13.10"
+    },
+    "upstreamRegression": {
+      "packages": {
+        "lark-oapi": "1.9.0",
+        "nanobot-ai": "0.5.0+nanoca.1"
+      },
+      "python": "3.12.13"
+    }
+  },
+  "wheel": {
+    "path": "$BUILD_ROOT/dist/nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl",
+    "sha256": "b529aedcc8238ecfc9040e84fcc89d7d6da9720178977d9aca8041e4b521b968",
+    "sizeBytes": 2493555
+  }
+}

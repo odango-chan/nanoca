@@ -1,0 +1,176 @@
+NanoCA Stage A - post-patch probe run (patched wheel 0.5.0+nanoca.1 + NanoCA 0.1.0)
+===================================================================================
+
+Purpose
+-------
+Capture post-patch evidence that the minimal generic upstream patch actually
+enables the integration path: external channel entry-point discovery, the
+factory / ChannelRuntimeContext / runtime_services DI contract, and
+ChannelManager auto-loading an external channel from config.  Expected verdicts
+are asserted with `--expect patched` (exit code 0 means the patched environment
+matched).
+
+Recorded run
+------------
+Date (UTC):        2026-12-15T04:04:21Z
+Host:              Windows 11 (AMD64)
+Repo:              $WORKSPACE
+Repo commit:       481df3503997f7ae3e98709634105cd51d169a0a (Stage A files uncommitted at run time)
+Branch:            stage-a/out-of-tree-adapter
+Python (venv):     3.12.13 (CPython), lead-provided prebuild venv
+nanobot-ai:        0.5.0+nanoca.1 (patched wheel, installed from lead-prebuild\dist)
+nanoca:            0.1.0 (editable; module_file = repo\nanoca\__init__.py)
+pytest:            pytest 9.2.0 + pytest-asyncio (from NanoCA dev extras)
+Probe source:      nanoca/adapters/probe.py sha256 676784A1DB738A323843F27B8F79A580E1B5E355055CEAE6862888B6965C2576
+Shim source:       nanoca/adapters/shim.py  sha256 7C3543623FCBD27138F7847FF0C1AB2A31D2A346BEF0BB8D6BB9092303D30B9A
+                   (same hashes as the baseline run, so the comparison is like-for-like)
+Report JSON:       probe-postpatch.json sha256 E93A09381D5F1F20A972D55B436DF9A356A1049A8D6294D3928A9E110082504F
+Wheel:             $EVIDENCE_ROOT\lead-prebuild\dist\nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl
+                   sha256 04841d4983edda9000f38710db10326d051db7066b8c37a9cbf2c5e06caa3084
+Lock:              upstream/nanobot.lock (patches 0001/0002/0003; 0002 sha256 c7529f79...)
+
+Reproduce (automated)
+---------------------
+# From any directory (Windows PowerShell 5.1; unsigned local scripts require bypass):
+powershell -NoProfile -ExecutionPolicy Bypass -File "$EVIDENCE_ROOT\probe\postpatch\run-postpatch.ps1"
+
+# Or with an explicit post-patch venv / wheel:
+powershell -NoProfile -ExecutionPolicy Bypass -File "...\run-postpatch.ps1" `
+    -Python "C:\path\to\venv\Scripts\python.exe" `
+    -WheelPath "C:\path\to\nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl"
+
+Reproduce (manual steps; same as the script)
+--------------------------------------------
+$ev = "$EVIDENCE_ROOT\probe"
+$here = "$ev\postpatch"
+$repo = "$WORKSPACE"
+$py = "$EVIDENCE_ROOT\lead-prebuild\venv\Scripts\python.exe"
+
+# 1. Keep temp files inside the evidence scratch.
+$env:TMP = "$ev\tmp"; $env:TEMP = "$ev\tmp"
+
+# 2. Confirm the post-patch environment.
+#    (version_check.py / installed_facts.py are tiny helper scripts in this dir.)
+& $py "$here\version_check.py"
+# -> nanobot-ai==0.5.0+nanoca.1
+# -> nanoca==0.1.0
+& $py "$here\installed_facts.py" > "$here\installed-facts.txt"
+# -> entry points group nanobot.channels: nanoca_fixture = nanoca.channels.fixture.plugin:PLUGIN (dist=nanoca)
+
+# 3. Run the probe from the repo root with the post-patch venv interpreter.
+Set-Location $repo
+$env:PYTHONPATH = $repo
+& $py -m nanoca.adapters.probe --label postpatch --expect patched `
+    --json "$here\probe-postpatch.json" `
+    1> "$here\stdout.log" 2> "$here\stderr.log"
+# Exit code: 0 (the post-patch expectation matched).
+
+# 4. Run the integration-path test module in the same venv.
+& $py -m pytest tests/test_integration_path.py -q --basetemp "$ev\tmp\pytest-postpatch" `
+    1> "$here\pytest-integration-path.log" 2> "$here\pytest-integration-path.stderr.log"
+# -> 14 passed
+
+# 4b. Supplementary CLI evidence: `nanobot plugins list` performs real channel
+#     discovery. HOME/USERPROFILE/TMP/TEMP are redirected into the scratch and
+#     an explicit scratch --config path is used so no profile state is touched.
+powershell -NoProfile -ExecutionPolicy Bypass -File "$here\run-cli-plugins-list.ps1"
+# -> exit 0; table row: `nanoca_fixture | channel | no` (alongside built-ins/features)
+
+# 5. Hash source + JSON for audit (recorded in env.txt).
+Get-FileHash -Algorithm SHA256 "$repo\nanoca\adapters\probe.py"
+Get-FileHash -Algorithm SHA256 "$repo\nanoca\adapters\shim.py"
+Get-FileHash -Algorithm SHA256 "$here\probe-postpatch.json"
+Get-FileHash -Algorithm SHA256 "$env:WHEEL"
+
+Observed result (post-patch)
+----------------------------
+exit_code: 0 (--expect patched OK)
+checks: PASS=11 FAIL=2 UNKNOWN=0
+PASS: installed_nanobot_origin, public_extension, tools_entrypoint_precedent,
+      entrypoint_discovery_static, discovery_consumers_static,
+      entrypoint_discovery_dynamic, di_factory_contract, runtime_loading,
+      gateway_external_channel_path, shim_constructor_injection,
+      shim_manager_lifecycle
+FAIL: gateway_injection_hook, shim_discoverable_by_upstream  (honest negative
+      findings that remain true: the upstream gateway still has no channel
+      injection hook, and a shim channel has no nanobot.channels entry point)
+
+pytest tests/test_integration_path.py: 14 passed in 5.64s (exit 0)
+
+CLI (supplementary): `nanobot plugins list --config <scratch config>` exit 0 and
+lists `nanoca_fixture | channel | no` among the available channels/features
+(log: nanobot-plugins-list.log). `nanobot channels status` / login / onboarding
+and a full `nanobot gateway` process were NOT_RUN by probe-analyst.
+
+Verdicts:
+  PUBLIC_EXTENSION:          true
+  EXTERNAL_CHANNEL_DISCOVERY: true
+  DI_CONTRACT:               true
+  RUNTIME_LOADING:           true
+  SHIM_PARTIAL_CAPABILITY:   true
+  SHIM_SUFFICIENT:           false
+  PATCH_PRESENT:             true
+  PATCH_REQUIRED:            false
+  ZERO_PATCH_POSSIBLE:       false
+
+Key post-patch evidence in probe-postpatch.json
+-----------------------------------------------
+* environment.nanobot.distribution_version = "0.5.0+nanoca.1";
+  import_file = lead-prebuild\venv\Lib\site-packages\nanobot\__init__.py;
+  shadowed_by_source_checkout = false.
+* environment.entry_points["nanobot.channels"] = [{name: nanoca_fixture, value:
+  nanoca.channels.fixture.plugin:PLUGIN, distribution: nanoca}].
+* entrypoint_discovery_static: installed registry (patched) has
+  `from importlib.metadata import entry_points` (line 5), the group constant
+  `_CHANNEL_ENTRY_POINT_GROUP = "nanobot.channels"` (line 20) and
+  `entry_points(group=_CHANNEL_ENTRY_POINT_GROUP)` (line 39);
+  discover_plugins def at line 73.
+* entrypoint_discovery_dynamic: entry points visible to importlib.metadata =
+  [nanoca_fixture, nanoca_probe_ext]; external_discovered=true; the temporary
+  plugin's runtime resolves to `nanoca_probe_ext.runtime:ProbeExternalChannel`;
+  descriptor carries `factory = nanoca_probe_ext.factory:create_channel`.
+* di_factory_contract: ChannelPlugin.factory field + load_channel_factory
+  present; ChannelRuntimeContext exported from nanobot.channels and from
+  nanobot.channels.context (fields: config, bus, channel_config, channel_name,
+  runtime_name, network, services); ChannelManager.__init__ accepts
+  runtime_services; dynamic factory resolution returns a callable.
+* runtime_loading: fresh ChannelManager with the external channel enabled in
+  config auto-loads it: manager_channels=["nanoca_probe_ext"],
+  external_channel_auto_loaded=true, channel_class=ProbeExternalChannel,
+  factory_context_delivered=true, context_services={"probe_marker":
+  "nanoca-probe-runtime-services"}, runtime_services_marker_delivered=true.
+* gateway_injection_hook: gateway_runtime.py still constructs ChannelManager
+  directly (line 794) with no channel/plugin/runtime_services kwargs; no
+  injection parameter on _run_claimed_gateway; no hook search hits.
+* gateway_external_channel_path (derived, full gateway NOT started):
+  gateway_constructs_channel_manager=true (line 794);
+  manager_init_uses_discover_plugins=true (manager lines 361, 562);
+  external_entry_point_discovered=true;
+  external_channel_auto_loaded_from_config=true;
+  full_gateway_process_started=false.
+* shim_constructor_injection / shim_manager_lifecycle: PASS (same public-API
+  behaviour as baseline).
+* shim_discoverable_by_upstream: FAIL -- entry_point_names=["nanoca_fixture"],
+  discover_plugins_contains_shim=false,
+  fresh_manager_with_config_enabled_autoloads_shim=false.
+
+Artifacts in this directory
+---------------------------
+run-postpatch.ps1               reproducible runner (venv checks + probe + pytest + hashes)
+commands.txt                    this record
+env.txt                         host/venv/repo/source/wheel/JSON hashes
+probe-postpatch.json            full probe report (the evidence)
+stdout.log                      raw probe stdout (human summary)
+stderr.log                      raw probe stderr (nanobot loguru channel lifecycle logs)
+probe-exit-code.txt             probe exit code (0)
+postpatch-summary.txt           compact verdict summary
+installed-facts.txt             distribution versions + installed entry points as seen by the venv
+installed_facts.py              helper used to produce installed-facts.txt
+version_check.py                helper used to confirm nanobot-ai/nanoca versions
+pytest-integration-path.log     pytest -q output for tests/test_integration_path.py (14 passed)
+pytest-integration-path.stderr.log  raw pytest stderr
+pytest-exit-code.txt            pytest exit code (0)
+run-cli-plugins-list.ps1        supplementary runner for `nanobot plugins list`
+nanobot-plugins-list.log        `nanobot plugins list` table output (includes nanoca_fixture)
+nanobot-plugins-list.stderr.log raw CLI stderr (empty on success)
+nanobot-plugins-list.exit-code.txt  CLI exit code (0)

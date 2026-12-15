@@ -1,0 +1,14 @@
+# step: 01-create-venv
+# started: 2026-12-15T07:24:31Z
+# cwd: $WORKSPACE
+# command: $HOME/.local/bin/uv venv --python 3.12.13 --seed --clear $EVIDENCE_ROOT/venv
+# finished: 2026-12-15T07:24:32Z
+# exit code: 0
+
+
+[stderr]
+Using CPython 3.12.13
+Creating virtual environment with seed packages at: $EVIDENCE_ROOT/venv
+ + pip==26.3.1
+Activate with: source $EVIDENCE_ROOT/venv/bin/activate.fish
+
