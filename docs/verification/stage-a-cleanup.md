@@ -28,6 +28,14 @@ real constructor. The helper in `tests/support/channel_manager.py` only
 coordinates asynchronous test startup/shutdown; it does not replace manager
 behavior.
 
+The fixture wheel is self-contained: its executor contract is included in
+`nanoca_fixture/executor.py`, and the source-only
+`tests/support/executor.py` re-exports those types for test readability. The
+fixture runtime imports Nanobot's public channel/bus APIs directly; it does not
+depend on `tests.support` at runtime. This lets the verification smoke test run
+outside the repository and prove that Python imports the installed NanoCA
+wheel rather than shadowing it with the checkout.
+
 ## Patch and version transition
 
 - Retain `0001-channel-entry-point-discovery.patch`.

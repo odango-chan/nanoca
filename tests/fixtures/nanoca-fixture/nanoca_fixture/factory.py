@@ -12,8 +12,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import cast
 
-from tests.support.executor import ChannelExecutor, PassthroughExecutor
-from tests.support.upstream import ChannelRuntimeContext
+from nanobot.channels.context import ChannelRuntimeContext
+from nanoca_fixture.executor import ChannelExecutor, PassthroughExecutor
 from nanoca_fixture.runtime import FixtureChannel
 
 EXECUTOR_SERVICE = "executor"

@@ -12,14 +12,12 @@ import inspect
 from collections.abc import Mapping
 from typing import Any
 
-from tests.support.executor import ChannelEnvelope, ChannelExecutor
-from tests.support.upstream import (
-    BaseChannel,
-    ChannelRuntimeContext,
-    MessageBus,
-    OutboundMessage,
-)
+from nanobot.bus.events import OutboundMessage
+from nanobot.bus.queue import MessageBus
+from nanobot.channels.base import BaseChannel
+from nanobot.channels.context import ChannelRuntimeContext
 from nanoca_fixture.config import FixtureConfig
+from nanoca_fixture.executor import ChannelEnvelope, ChannelExecutor
 
 
 class FixtureChannel(BaseChannel):

@@ -19,8 +19,10 @@ from pathlib import Path
 from typing import Any
 
 _STAGE_A_ROOT = Path(__file__).resolve().parent.parent
-if str(_STAGE_A_ROOT) not in sys.path:
-    sys.path.insert(0, str(_STAGE_A_ROOT))
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+for _path in (_STAGE_A_ROOT, _REPO_ROOT):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
 
 from nanoca import __version__
 

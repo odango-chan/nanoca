@@ -31,7 +31,7 @@ nanoca/
 tests/
   support/
     channel_manager.py       # test coordination around native ChannelManager
-    executor.py              # Stage A test-only executor contract
+    executor.py              # test-facing re-export of the fixture contract
     upstream.py              # test-only public Nanobot API import shim
   fixtures/
     nanoca-fixture/
@@ -41,6 +41,7 @@ tests/
         factory.py
         runtime.py
         config.py
+        executor.py
 
 tools/
   stage-a/

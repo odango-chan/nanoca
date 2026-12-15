@@ -935,6 +935,7 @@ def main(argv: list[str] | None = None) -> int:
                     expected_modules=[
                         "nanoca_fixture/__init__.py",
                         "nanoca_fixture/config.py",
+                        "nanoca_fixture/executor.py",
                         "nanoca_fixture/factory.py",
                         "nanoca_fixture/plugin.py",
                         "nanoca_fixture/runtime.py",
@@ -954,7 +955,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         package_manifest_evidence = evidence_dir / "package-build-manifest.json"
         package_manifest_evidence.write_text(
-            _SANITIZE(json.dumps(package_manifest, indent=2, sort_keys=True) + "\\n"),
+            _SANITIZE(json.dumps(package_manifest, indent=2, sort_keys=True) + "\n"),
             encoding="utf-8",
         )
         summary["checks"]["packageWheels"] = package_manifest["packages"]
@@ -1092,7 +1093,7 @@ def main(argv: list[str] | None = None) -> int:
             "06-smoke-imports",
             [str(vpy), "-c", SMOKE_CODE],
             logs_dir=logs_dir,
-            cwd=REPO_ROOT,
+            cwd=evidence_dir,
             env=env_test,
             timeout=args.timeout,
         )
@@ -1111,6 +1112,11 @@ def main(argv: list[str] | None = None) -> int:
             )
         if not smoke_payload.get("nanoca_fixture_dist"):
             raise GateFailure("nanoca-fixture test distribution is not installed")
+        nanoca_module_path = Path(str(smoke_payload.get("nanoca_file") or "")).resolve()
+        if REPO_ROOT.resolve() in nanoca_module_path.parents:
+            raise GateFailure(
+                f"NanoCA import resolved inside the source checkout instead of the installed wheel: {nanoca_module_path}"
+            )
         if not smoke_payload.get("fixture_plugin_present"):
             raise GateFailure("nanoca_fixture was not discovered by nanobot.channels.registry.discover_plugins()")
         if not smoke_payload.get("channel_plugin_factory_field") or not smoke_payload.get("channel_manager_runtime_services_param"):
@@ -1126,7 +1132,7 @@ def main(argv: list[str] | None = None) -> int:
             ("10-stage-a-tool-version", [str(vpy), str(stage_a_cli), "version"]),
         ]
         for name, cmd in cli_steps:
-            step = run_command(name, cmd, logs_dir=logs_dir, cwd=REPO_ROOT, env=env_test, timeout=args.timeout)
+            step = run_command(name, cmd, logs_dir=logs_dir, cwd=evidence_dir, env=env_test, timeout=args.timeout)
             step["output"] = ""
             summary["steps"].append(step)
 
@@ -1135,7 +1141,7 @@ def main(argv: list[str] | None = None) -> int:
             "11-nanoca-verify-pin",
             [str(vpy), str(stage_a_cli), "verify-pin", "--repo-root", str(REPO_ROOT), "--json", str(verify_pin_json)],
             logs_dir=logs_dir,
-            cwd=REPO_ROOT,
+            cwd=evidence_dir,
             env=env_test,
             timeout=args.timeout,
         )
@@ -1148,7 +1154,7 @@ def main(argv: list[str] | None = None) -> int:
             "12-nanoca-probe",
             [str(vpy), str(stage_a_cli), "probe", "--json", str(probe_json)],
             logs_dir=logs_dir,
-            cwd=REPO_ROOT,
+            cwd=evidence_dir,
             env=env_test,
             timeout=args.timeout,
         )
