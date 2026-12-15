@@ -107,6 +107,11 @@ def test_no_vendored_upstream_and_exact_dependency() -> None:
     assert project["dependencies"] == [f"nanobot-ai=={lock.local_version}"]
     assert "scripts" not in project
     assert "entry-points" not in project
+    product_modules = sorted(
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in (REPO_ROOT / "nanoca").rglob("*.py")
+    )
+    assert product_modules == ["nanoca/__init__.py", "nanoca/version.py"]
     fixture_project = tomllib.loads(
         (REPO_ROOT / "tests" / "fixtures" / "nanoca-fixture" / "pyproject.toml").read_text(encoding="utf-8")
     )["project"]

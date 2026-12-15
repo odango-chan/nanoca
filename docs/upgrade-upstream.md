@@ -126,8 +126,40 @@ dependencies = ["nanobot-ai==<local_version>"]
 ```
 
 An exact `==` requirement with the local version prevents accidental fallback
-to the public `nanobot-ai` release. `nanoca verify-pin` fails when the installed
+to the public `nanobot-ai` release. `python tools/stage-a/nanoca_stage_a/cli.py verify-pin` fails when the installed
 distribution version does not equal the lock's `local_version`.
+
+## 6a. Preserve the NanoCA product / fixture / tooling boundary
+
+The NanoCA product wheel and the Stage A fixture are separate distributions:
+
+- The root `nanoca` wheel contains only `nanoca/__init__.py` and
+  `nanoca/version.py`. It must not publish a console script or a
+  `nanobot.channels` entry point.
+- The test-only `nanoca-fixture` wheel is built from
+  `tests/fixtures/nanoca-fixture/` and owns the `nanoca_fixture` entry point.
+  It is not a production SBI channel and must not be released as one.
+- Stage A CLI, probe, shim, lock and verification modules live under
+  `tools/stage-a/nanoca_stage_a/`; test helpers live under `tests/support/`.
+  Neither is included in the NanoCA product wheel.
+- Runtime tests must construct the native
+  `ChannelManager(runtime_services=...)` directly. Do not restore the former
+  `ChannelRuntime` wrapper. Passing this test does not prove Gateway-hosted
+  injection; full Gateway execution remains `NOT_RUN` until Stage B.
+- The documentation-only patch 0003 may be retired when its information is
+  preserved in repository documentation. Any patch-set content change requires
+  a unique upstream local version (the current cleanup rebuild is
+  `0.5.0+nanoca.2`), updated patch series/lock SHA-256 values and regenerated
+  build/package manifests. Never reuse a local version for different wheel
+  contents.
+
+The engineering CLI is invoked from the checkout, not installed as a product
+console script:
+
+```bash
+python tools/stage-a/nanoca_stage_a/cli.py verify-pin --repo-root .
+python tools/stage-a/nanoca_stage_a/cli.py probe --json <path>
+```
 
 ## 7. Re-run the compatibility and verification gate
 
@@ -143,13 +175,14 @@ Then update and commit:
 
 - `tests/` expectations if upstream changed public behavior;
 - `docs/integration-path-analysis.md` and the probe baseline/post-patch
-  evidence (`nanoca probe --json ...`);
+  evidence (`python tools/stage-a/nanoca_stage_a/cli.py probe --json ...`);
 - `docs/verification/stage-a.md` (or the current verification record) with
   executed commands, environment, exit codes, test counts, skips, SHA-256s and the
   locked/actual toolchain;
 - `README.md` pin table and integration-path summary;
-- refreshed evidence under `docs/verification/<platform>/` and (when CI ran) the CI run
-  links/artifacts under `docs/verification/ci/`, with local paths replaced by
+- refreshed evidence under `docs/verification/<platform>/`, including both
+  `build-manifest.json` and `package-build-manifest.json`, and (when CI ran)
+  the CI run links/artifacts under `docs/verification/ci/`, with local paths replaced by
   `$WORKSPACE`/`$BUILD_ROOT`/`$EVIDENCE_ROOT`/`$HOME`/`$TEMP` and
   `python scripts/check_public_paths.py` passing.
 
@@ -172,7 +205,7 @@ then:
 2. Pin the public `nanobot-ai==X.Y.Z` (no local version, no patched wheel).
 3. Run `scripts/build-upstream-wheel.*` only if a local build is still needed;
    otherwise install the exact public distribution.
-4. Re-run `nanoca probe`, the fixture tests and the built-in channel regression.
+4. Re-run `python tools/stage-a/nanoca_stage_a/cli.py probe`, the fixture tests and the built-in channel regression.
    The probe must report external channel discovery and dependency injection
    as `PASS` on the public release.
 5. Record the result in `docs/integration-path-analysis.md`.

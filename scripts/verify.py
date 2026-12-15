@@ -552,6 +552,7 @@ def inspect_project_wheel(
         )
     return {
         "filename": wheel.name,
+        "files": names,
         "metadataName": metadata_name,
         "metadataVersion": metadata_version,
         "requiresDist": requirements,
@@ -918,6 +919,10 @@ def main(argv: list[str] | None = None) -> int:
                 "path": "upstream/nanobot.lock",
                 "sha256": sha256_file(LOCK_PATH),
                 "upstreamLocalVersion": local_version,
+                "upstreamWheel": {
+                    "filename": wheel.name,
+                    "sha256": sha256_file(wheel),
+                },
                 "patches": patch_hashes(lock, REPO_ROOT),
             },
             "packages": {
@@ -1074,6 +1079,8 @@ def main(argv: list[str] | None = None) -> int:
         for label, actual, expected in (
             ("python", installed_payload.get("python"), locked_python),
             ("nanobot-ai", installed_packages.get("nanobot-ai"), local_version),
+            ("nanoca", installed_packages.get("nanoca"), "0.1.0"),
+            ("nanoca-fixture", installed_packages.get("nanoca-fixture"), "0.1.0"),
             ("pytest", installed_packages.get("pytest"), toolchain["pytest"]),
             ("pytest-asyncio", installed_packages.get("pytest-asyncio"), toolchain["pytest-asyncio"]),
         ):
@@ -1081,10 +1088,6 @@ def main(argv: list[str] | None = None) -> int:
                 raise GateFailure(
                     f"installed {label} version mismatch: actual={actual!r} expected={expected!r}"
                 )
-        if not installed_packages.get("nanoca"):
-            raise GateFailure("nanoca product distribution is not installed in the clean venv")
-        if not installed_packages.get("nanoca-fixture"):
-            raise GateFailure("nanoca-fixture test distribution is not installed in the clean venv")
         summary["checks"]["installedToolchain"] = installed_payload
         summary["toolchain"]["installed"] = installed_payload
 
@@ -1110,8 +1113,14 @@ def main(argv: list[str] | None = None) -> int:
             raise GateFailure(
                 f"installed {distribution} version {smoke_payload.get('nanobot_ai_dist')!r} != {local_version!r}"
             )
-        if not smoke_payload.get("nanoca_fixture_dist"):
-            raise GateFailure("nanoca-fixture test distribution is not installed")
+        if smoke_payload.get("nanoca_dist") != "0.1.0":
+            raise GateFailure(
+                f"NanoCA product distribution version mismatch: {smoke_payload.get('nanoca_dist')!r}"
+            )
+        if smoke_payload.get("nanoca_fixture_dist") != "0.1.0":
+            raise GateFailure(
+                f"nanoca-fixture distribution version mismatch: {smoke_payload.get('nanoca_fixture_dist')!r}"
+            )
         nanoca_module_path = Path(str(smoke_payload.get("nanoca_file") or "")).resolve()
         if REPO_ROOT.resolve() in nanoca_module_path.parents:
             raise GateFailure(
