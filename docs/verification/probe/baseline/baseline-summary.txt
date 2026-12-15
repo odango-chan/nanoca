@@ -1,0 +1,15 @@
+﻿exit_code: 0
+schema: nanoca.integration_probe/v1
+checks: PASS=6 FAIL=7 UNKNOWN=0
+PUBLIC_EXTENSION: True
+EXTERNAL_CHANNEL_DISCOVERY: False
+DI_CONTRACT: False
+RUNTIME_LOADING: False
+SHIM_PARTIAL_CAPABILITY: True
+SHIM_SUFFICIENT: False
+PATCH_PRESENT: False
+PATCH_REQUIRED: True
+ZERO_PATCH_POSSIBLE: False
+json: $EVIDENCE_ROOT\probe\baseline\probe-baseline.json
+stdout: $EVIDENCE_ROOT\probe\baseline\stdout.log
+stderr: $EVIDENCE_ROOT\probe\baseline\stderr.log

@@ -1,0 +1,51 @@
+# step: 06-smoke-imports
+# started: 2026-12-15T04:48:23Z
+# cwd: $WORKSPACE
+# command: $EVIDENCE_ROOT/venv/bin/python -c '
+import dataclasses
+import importlib.metadata as metadata
+import inspect
+import json
+import sys
+
+import nanobot
+import nanoca
+from nanobot.agent.runner import AgentRunner
+from nanobot.agent.tools.registry import ToolRegistry
+from nanobot.channels.base import BaseChannel
+from nanobot.channels.context import ChannelRuntimeContext
+from nanobot.channels.manager import ChannelManager
+from nanobot.channels.plugin import ChannelPlugin
+from nanobot.channels.registry import discover_plugins, load_channel_class
+
+plugins = discover_plugins()
+result = {
+    "nanobot_version": getattr(nanobot, "__version__", None),
+    "nanobot_file": getattr(nanobot, "__file__", None),
+    "nanobot_ai_dist": metadata.version("nanobot-ai"),
+    "nanoca_version": getattr(nanoca, "__version__", None),
+    "nanoca_dist": metadata.version("nanoca"),
+    "agent_runner": f"{AgentRunner.__module__}.{AgentRunner.__qualname__}",
+    "tool_registry": f"{ToolRegistry.__module__}.{ToolRegistry.__qualname__}",
+    "channel_manager": f"{ChannelManager.__module__}.{ChannelManager.__qualname__}",
+    "base_channel": f"{BaseChannel.__module__}.{BaseChannel.__qualname__}",
+    "channel_plugin": f"{ChannelPlugin.__module__}.{ChannelPlugin.__qualname__}",
+    "channel_runtime_context": f"{ChannelRuntimeContext.__module__}.{ChannelRuntimeContext.__qualname__}",
+    "channel_plugin_factory_field": "factory" in {f.name for f in dataclasses.fields(ChannelPlugin)},
+    "channel_plugin_load_factory_method": hasattr(ChannelPlugin, "load_channel_factory"),
+    "channel_manager_runtime_services_param": "runtime_services" in inspect.signature(ChannelManager.__init__).parameters,
+    "entry_point_group": "nanobot.channels",
+    "entry_point_names": sorted(ep.name for ep in metadata.entry_points(group="nanobot.channels")),
+    "channel_plugins": sorted(plugins),
+    "fixture_plugin_present": "nanoca_fixture" in plugins,
+    "builtin_plugins_present": sorted({"telegram", "discord", "slack", "email", "websocket"} & set(plugins)),
+    "fixture_runtime_class": f"{load_channel_class('"'"'nanoca_fixture'"'"').__module__}.{load_channel_class('"'"'nanoca_fixture'"'"').__qualname__}",
+    "python": sys.version.split()[0],
+}
+print("NANOCA_SMOKE_JSON=" + json.dumps(result, sort_keys=True))
+'
+# finished: 2026-12-15T04:48:33Z
+# exit code: 0
+
+NANOCA_SMOKE_JSON={"agent_runner": "nanobot.agent.runner.AgentRunner", "base_channel": "nanobot.channels.base.BaseChannel", "builtin_plugins_present": ["discord", "email", "slack", "telegram", "websocket"], "channel_manager": "nanobot.channels.manager.ChannelManager", "channel_manager_runtime_services_param": true, "channel_plugin": "nanobot.channels.plugin.ChannelPlugin", "channel_plugin_factory_field": true, "channel_plugin_load_factory_method": true, "channel_plugins": ["dingtalk", "discord", "email", "feishu", "linear", "matrix", "mattermost", "mochat", "msteams", "nanoca_fixture", "napcat", "qq", "signal", "slack", "telegram", "websocket", "wecom", "weixin", "whatsapp", "whatsapp_agent"], "channel_runtime_context": "nanobot.channels.context.ChannelRuntimeContext", "entry_point_group": "nanobot.channels", "entry_point_names": ["nanoca_fixture"], "fixture_plugin_present": true, "fixture_runtime_class": "nanoca.channels.fixture.runtime.FixtureChannel", "nanobot_ai_dist": "0.5.0+nanoca.1", "nanobot_file": "$EVIDENCE_ROOT/venv/lib/python3.12/site-packages/nanobot/__init__.py", "nanobot_version": "0.5.0+nanoca.1", "nanoca_dist": "0.1.0", "nanoca_version": "0.1.0", "python": "3.12.13", "tool_registry": "nanobot.agent.tools.registry.ToolRegistry"}
+

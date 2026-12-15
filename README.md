@@ -146,11 +146,28 @@ source into this repository.
 
 ## Verification evidence
 
-Executed Windows and Linux (WSL) commands, environments, exit codes, test
-counts, SKIPPED items and artifact SHA-256 values are recorded in
-[docs/verification/stage-a.md](docs/verification/stage-a.md). Items that were
-not executed are explicitly marked `NOT_RUN`; nothing in this repository claims
-an unexecuted check as passed.
+Both platforms were verified from commit `d3caa4d` with a clean working tree, using the
+committed lock, patches and scripts:
+
+- **Windows 11 and Linux (WSL2 Ubuntu 26.04):** `scripts/verify.*` exit `0`, 19/19 steps
+  `PASS`; patched wheel built from the pinned commit + patches with every
+  `git apply --check`/`git apply` exit `0` and SHA-256 matching the lock; `nanoca verify-pin`
+  PASS (12/12); `nanobot plugins list` shows `nanoca_fixture` alongside built-ins.
+- **Tests:** NanoCA suite **47 passed, 0 skipped** and upstream channel regression
+  **108 passed, 0 skipped** on each platform. Supplementary patch-builder evidence: full
+  upstream `tests/channels` 233 passed with all channel SDKs installed.
+- **Artifacts:** Windows wheel SHA-256 `746a9c2f077dbac1d65067eeed2e3df411ad977381231bba8c561f035c159960`;
+  Linux wheel SHA-256 `b529aedcc8238ecfc9040e84fcc89d7d6da9720178977d9aca8041e4b521b968`.
+  Wheels are not committed; their full provenance is in the build manifests.
+- **Integration path:** baseline probe 6 `PASS` / 7 `FAIL` → post-patch 11 `PASS` /
+  2 `FAIL` (two known residuals: upstream gateway injection hook and shim discoverability);
+  see [docs/integration-path-analysis.md](docs/integration-path-analysis.md).
+
+Full commands, environments, exit codes, test counts, SKIPPED/`NOT_RUN` items, raw logs and
+build manifests: [docs/verification/stage-a.md](docs/verification/stage-a.md) and
+[docs/verification/](docs/verification/). Delivery report with the required answers:
+[docs/DELIVERY_REPORT.md](docs/DELIVERY_REPORT.md). Nothing that was not executed is
+claimed as passed.
 
 ## Upgrading Nanobot
 

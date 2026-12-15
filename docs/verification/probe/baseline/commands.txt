@@ -1,0 +1,134 @@
+NanoCA Stage A - baseline probe run (PUBLIC unpatched nanobot-ai==0.5.0)
+======================================================================
+
+Purpose
+-------
+Capture mechanical baseline evidence for the integration-path decision:
+public extension exists, but external channel entry-point discovery, the
+factory/context/runtime-services DI contract and runtime auto-loading are
+absent, and a local shim is only partial.  Expected verdicts are asserted with
+`--expect baseline` (exit code 0 means the baseline matched).
+
+Recorded run
+------------
+Date (UTC):        2026-12-15T04:02:02Z
+Host:              Windows 11 (AMD64)
+Repo:              $WORKSPACE
+Repo commit:       481df3503997f7ae3e98709634105cd51d169a0a (Stage A files uncommitted at run time)
+Branch:            stage-a/out-of-tree-adapter
+uv:                0.13.10
+Python (venv):     3.12.13 (CPython), created by `uv venv --python 3.12` (no pip module)
+nanobot-ai:        0.5.0 (public, unpatched), NOT installed from the repo
+nanoca:            not installed in this venv (probe imported from repo root)
+Probe source:      nanoca/adapters/probe.py sha256 676784A1DB738A323843F27B8F79A580E1B5E355055CEAE6862888B6965C2576
+Shim source:       nanoca/adapters/shim.py  sha256 7C3543623FCBD27138F7847FF0C1AB2A31D2A346BEF0BB8D6BB9092303D30B9A
+Report JSON:       probe-baseline.json sha256 3C3425D71C8903D5417B8710F21847EEACCBD46B9837FD281473CEBFE37A1D3E
+
+Reproduce (automated)
+---------------------
+# From any directory (Windows PowerShell 5.1; machine execution policy blocks
+# unsigned scripts, so bypass it for this local script):
+powershell -NoProfile -ExecutionPolicy Bypass -File "$EVIDENCE_ROOT\probe\baseline\run-baseline.ps1"
+
+# Recreate the venv from scratch if needed:
+powershell -NoProfile -ExecutionPolicy Bypass -File "...\run-baseline.ps1" -RecreateVenv
+
+Reproduce (manual steps; same as the script)
+--------------------------------------------
+$ev = "$EVIDENCE_ROOT\probe"
+$here = "$ev\baseline"
+$repo = "$WORKSPACE"
+
+# 1. Scratch dirs + env so no runtime writes touch the user profile.
+New-Item -ItemType Directory -Force -Path "$ev\tmp","$ev\.uv-cache" | Out-Null
+$env:TMP = "$ev\tmp"; $env:TEMP = "$ev\tmp"; $env:UV_CACHE_DIR = "$ev\.uv-cache"
+
+# 2. Clean baseline venv with the PUBLIC unpatched distribution only.
+Set-Location $here
+uv venv --python 3.12 .venv
+uv pip install --python "$here\.venv\Scripts\python.exe" "nanobot-ai==0.5.0"
+
+# 3. Confirm the baseline environment (0.5.0 public; NanoCA not installed).
+& "$here\.venv\Scripts\python.exe" -c "import importlib.metadata as m; print(next(d.version for d in m.distributions() if (d.metadata['Name'] or '').lower()=='nanobot-ai'))"
+# -> 0.5.0
+uv pip show --python "$here\.venv\Scripts\python.exe" nanobot-ai > "$here\pip-show.txt"
+uv pip freeze --python "$here\.venv\Scripts\python.exe" > "$here\pip-freeze.txt"
+
+# 4. Run the probe from the repo root with the baseline venv interpreter.
+#    The repo root has no vendored nanobot/ directory; cwd/PYTHONPATH makes
+#    `nanoca` importable and `import nanobot` resolves to the installed wheel.
+Set-Location $repo
+$env:PYTHONPATH = $repo
+& "$here\.venv\Scripts\python.exe" -m nanoca.adapters.probe `
+    --label baseline --expect baseline --json "$here\probe-baseline.json" `
+    1> "$here\stdout.log" 2> "$here\stderr.log"
+# Exit code: 0 (the baseline expectation matched).
+
+# 5. Tie the evidence to source + JSON hashes (recorded in env.txt).
+Get-FileHash -Algorithm SHA256 "$repo\nanoca\adapters\probe.py"
+Get-FileHash -Algorithm SHA256 "$repo\nanoca\adapters\shim.py"
+Get-FileHash -Algorithm SHA256 "$here\probe-baseline.json"
+
+Observed result (baseline)
+--------------------------
+exit_code: 0 (--expect baseline OK)
+checks: PASS=6 FAIL=7 UNKNOWN=0
+PASS: installed_nanobot_origin, public_extension, tools_entrypoint_precedent,
+      discovery_consumers_static, shim_constructor_injection, shim_manager_lifecycle
+FAIL: entrypoint_discovery_static, gateway_injection_hook,
+      entrypoint_discovery_dynamic, di_factory_contract, runtime_loading,
+      gateway_external_channel_path, shim_discoverable_by_upstream
+
+Verdicts:
+  PUBLIC_EXTENSION:          true
+  EXTERNAL_CHANNEL_DISCOVERY: false
+  DI_CONTRACT:               false
+  RUNTIME_LOADING:           false
+  SHIM_PARTIAL_CAPABILITY:   true
+  SHIM_SUFFICIENT:           false
+  PATCH_PRESENT:             false
+  PATCH_REQUIRED:            true
+  ZERO_PATCH_POSSIBLE:       false
+
+Key baseline evidence in probe-baseline.json
+--------------------------------------------
+* environment.nanobot.distribution_version = "0.5.0";
+  import_file is baseline\.venv\Lib\site-packages\nanobot\__init__.py;
+  shadowed_by_source_checkout = false.
+* entrypoint_discovery_static: installed registry.py has no \bentry_points\b
+  token and no quoted "nanobot.channels" group; it scans built-in packages
+  (pkgutil + manifest.py).
+* entrypoint_discovery_dynamic: the temporary external channel's entry point
+  IS visible to importlib.metadata (external_entry_point_visible=true) but
+  external_discovered=false; discover_plugins_names lists only the 19 built-in
+  channels.
+* di_factory_contract: factory field, load_channel_factory,
+  ChannelRuntimeContext, runtime_services and factory resolution all missing
+  (required map all false).
+* runtime_loading: external channel enabled in config, but manager_channels=[],
+  external_channel_auto_loaded=false (websocket disabled in the probe config).
+* gateway_injection_hook: gateway_runtime.py constructs ChannelManager directly
+  at line 794; no channel/plugin/runtime-services kwargs; _run_claimed_gateway
+  has no channel-injection parameter.
+* shim_constructor_injection / shim_manager_lifecycle: PASS -- public-API
+  construction with constructor-injected executor; channel injected into
+  manager.channels is started/stopped by ChannelManager and receives outbound
+  dispatch.
+* shim_discoverable_by_upstream: FAIL -- discover_plugins_contains_shim=false;
+  fresh manager with channel enabled in config autoloads=false.
+
+Artifacts in this directory
+---------------------------
+run-baseline.ps1      reproducible runner (venv + install + probe + hashes)
+commands.txt          this record
+env.txt               host/venv/repo/source/JSON hashes
+probe-baseline.json   full probe report (the evidence)
+stdout.log            raw probe stdout (human summary)
+stderr.log            raw probe stderr (nanobot loguru channel lifecycle logs)
+probe-exit-code.txt   exit code of the probe run
+baseline-summary.txt  compact verdict summary
+pip-show.txt          `uv pip show nanobot-ai`
+pip-freeze.txt        `uv pip freeze` of the baseline venv
+pip-install.log       `uv pip install nanobot-ai==0.5.0` output
+venv-create.log       `uv venv --python 3.12` output
+.venv/                clean baseline virtual environment (large; not committed)

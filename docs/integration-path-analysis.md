@@ -117,6 +117,17 @@ A check is `PASS` only when the capability was actually located/exercised.
 - `pytest tests/test_integration_path.py -q` in the same venv: **14 passed** (`postpatch\pytest-integration-path.log`).
 - Supplementary CLI run in the same venv: `nanobot plugins list --config <scratch config>` (with `HOME`/`USERPROFILE`/`TMP`/`TEMP` redirected into the evidence scratch) exits 0 and lists `nanoca_fixture | channel | no` among the available channels/features (`postpatch\nanobot-plugins-list.log`; runner `postpatch\run-cli-plugins-list.ps1`). This exercises the real CLI discovery consumer (`cli/commands.py:442-459`) rather than only the probe's temporary plugin.
 - Lead separately reported the full repo test suite in that venv: 47 passed (lead-run; not re-run by probe-analyst). Patch apply/build/upstream regression tests are patch-builder/lead ownership and were not re-executed here (`NOT_RUN` for this report); patch hashes were recomputed by probe-analyst and match `upstream/nanobot.lock` (see section 5.1).
+- **Final verification gate (added after this probe report; commit `d3caa4d`):** the
+  cross-platform gate rebuilt the wheel from the committed lock/patches via
+  `scripts/build-upstream-wheel.*`, ran `nanoca verify-pin`, `nanoca probe`, the 47-test
+  NanoCA suite and the 108-test upstream channel regression on **both Windows 11 and Linux
+  (WSL2)** with clean git status. Final gate wheels: Windows
+  `746a9c2f077dbac1d65067eeed2e3df411ad977381231bba8c561f035c159960`, Linux
+  `b529aedcc8238ecfc9040e84fcc89d7d6da9720178977d9aca8041e4b521b968`; the post-patch probe
+  verdicts above were reproduced on both platforms (`windows/probe-final.json`,
+  `linux/probe-final.json`, 11 PASS / 2 FAIL). See `docs/verification/stage-a.md` for raw
+  logs, exit codes, counts, Linux wheel/verify-pin evidence and the LF line-ending fix
+  found by the Linux run.
 
 ---
 
@@ -621,8 +632,10 @@ analysis of the installed wheel, not a runtime dependency.
   the installed wheel hash were independently verified. Lead reported 47 passed
   for the full repo test suite in the prebuild venv; probe-analyst independently
   ran `tests/test_integration_path.py`: 14 passed.
-- **WSL/Linux probe runs:** NOT_RUN here (Windows only). The verification matrix
-  covers Linux.
+- **WSL/Linux probe runs:** NOT_RUN by probe-analyst (Windows only). The final verification
+  gate later executed `nanoca probe` on Linux (WSL2) and reproduced the same post-patch
+  verdicts (11 PASS / 2 FAIL); see `docs/verification/stage-a.md` and
+  `docs/verification/linux/probe-final.json`.
 - **Stage A scope:** no SBI HTTP/2, multipart/N1/N2 parsing, CA SKILL resolver,
   ca-runtime-next, Owner calls, source trimming or releases were exercised or
   implemented here.
@@ -637,7 +650,7 @@ Directory: `$EVIDENCE_ROOT\probe\baseline\`
 
 | Artifact | Purpose |
 | --- | --- |
-| `probe-baseline.json` | Full probe report (13 checks, evidence, verdicts); sha256 recorded in `env.txt` (`E5DAC6C7...`) |
+| `probe-baseline.json` | Full probe report (13 checks, evidence, verdicts); sha256 recorded in `env.txt` (`3C3425D7...`) |
 | `stdout.log` / `stderr.log` | Raw probe stdout (human summary) / stderr (nanobot loguru channel lifecycle logs only) |
 | `env.txt` | Host/venv/repo commit, probe/shim hashes, installed versions, JSON hash |
 | `commands.txt` | Exact commands + observed results; reproducibility record |
@@ -654,7 +667,7 @@ Directory: `$EVIDENCE_ROOT\probe\postpatch\`
 
 | Artifact | Purpose |
 | --- | --- |
-| `probe-postpatch.json` | Full probe report (13 checks, evidence, verdicts); sha256 recorded in `env.txt` (`6FFE47D4...`) |
+| `probe-postpatch.json` | Full probe report (13 checks, evidence, verdicts); sha256 recorded in `env.txt` (`E93A0938...`) |
 | `stdout.log` / `stderr.log` | Raw probe stdout / stderr (loguru channel lifecycle logs only) |
 | `env.txt` | Venv path, installed versions, wheel path + sha256, probe/shim/JSON hashes |
 | `commands.txt` | Exact commands + observed results |

@@ -1,0 +1,6 @@
+2026-12-15 12:04:24.736 +08:00 | INFO     | nanobot.channels.manager:_init_channels:425 - NanoCA Probe External Channel channel enabled as nanoca_probe_ext
+2026-12-15 12:04:24.737 +08:00 | INFO     | nanobot.channels.manager:_validate_allow_from:462 - "nanoca_probe_ext" has no allowFrom; unapproved users will receive a pairing code
+2026-12-15 12:04:24.794 +08:00 | INFO     | nanobot.channels.manager:_start_channel_task:506 - Starting nanoca_shim channel...
+2026-12-15 12:04:24.796 +08:00 | INFO     | nanobot.channels.manager:_dispatch_outbound_loop:1000 - Outbound dispatcher started
+2026-12-15 12:04:24.830 +08:00 | INFO     | nanobot.channels.manager:stop_all:779 - Stopping all channels...
+2026-12-15 12:04:24.831 +08:00 | INFO     | nanobot.channels.manager:_stop_channel_runtime:528 - Stopped nanoca_shim channel

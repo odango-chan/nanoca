@@ -1,0 +1,11 @@
+# step: 14d-upstream-regression
+# started: 2026-12-15T04:48:56Z
+# cwd: $EVIDENCE_ROOT/upstream-tests
+# command: $EVIDENCE_ROOT/venv-upstream/bin/python -m pytest tests/channels/test_channel_plugins.py tests/channels/test_base_channel.py tests/channels/test_channel_contracts.py tests/channels/test_channel_manager_compaction_notices.py tests/channels/test_channel_manager_concurrency.py tests/channels/test_channel_manager_delta_coalescing.py tests/channels/test_channel_manager_hot_reload.py tests/channels/test_channel_manager_reasoning.py tests/channels/test_channel_entry_points.py tests/channels/test_channel_factory.py -q -rs -p no:cacheprovider -o asyncio_default_fixture_loop_scope=function
+# finished: 2026-12-15T04:49:03Z
+# exit code: 0
+
+........................................................................ [ 66%]
+....................................                                     [100%]
+108 passed in 6.12s
+

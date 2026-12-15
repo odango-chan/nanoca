@@ -1,0 +1,27 @@
+# step: 12-nanoca-probe
+# started: 2026-12-15T04:49:06Z
+# cwd: $WORKSPACE
+# command: $EVIDENCE_ROOT\venv\Scripts\nanoca.exe probe --json $EVIDENCE_ROOT\probe.json
+# finished: 2026-12-15T04:49:08Z
+# exit code: 0
+
+{
+  "DI_CONTRACT": true,
+  "EXTERNAL_CHANNEL_DISCOVERY": true,
+  "PATCH_PRESENT": true,
+  "PATCH_REQUIRED": false,
+  "PUBLIC_EXTENSION": true,
+  "RUNTIME_LOADING": true,
+  "SHIM_PARTIAL_CAPABILITY": true,
+  "SHIM_SUFFICIENT": false,
+  "ZERO_PATCH_POSSIBLE": false
+}
+
+[stderr]
+2026-12-15 12:49:07.983 +08:00 | INFO     | nanobot.channels.manager:_init_channels:425 - NanoCA Probe External Channel channel enabled as nanoca_probe_ext
+2026-12-15 12:49:07.983 +08:00 | INFO     | nanobot.channels.manager:_validate_allow_from:462 - "nanoca_probe_ext" has no allowFrom; unapproved users will receive a pairing code
+2026-12-15 12:49:08.021 +08:00 | INFO     | nanobot.channels.manager:_start_channel_task:506 - Starting nanoca_shim channel...
+2026-12-15 12:49:08.021 +08:00 | INFO     | nanobot.channels.manager:_dispatch_outbound_loop:1000 - Outbound dispatcher started
+2026-12-15 12:49:08.051 +08:00 | INFO     | nanobot.channels.manager:stop_all:779 - Stopping all channels...
+2026-12-15 12:49:08.051 +08:00 | INFO     | nanobot.channels.manager:_stop_channel_runtime:528 - Stopped nanoca_shim channel
+

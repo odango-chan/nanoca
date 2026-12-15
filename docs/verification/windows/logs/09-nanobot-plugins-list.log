@@ -1,0 +1,37 @@
+# step: 09-nanobot-plugins-list
+# started: 2026-12-15T04:49:03Z
+# cwd: $WORKSPACE
+# command: $EVIDENCE_ROOT\venv\Scripts\nanobot.exe plugins list
+# finished: 2026-12-15T04:49:05Z
+# exit code: 0
+
+          Available Features          
+┌────────────────┬─────────┬─────────┐
+│ Name           │ Type    │ Enabled │
+├────────────────┼─────────┼─────────┤
+│ azure          │ feature │ no      │
+│ bedrock        │ feature │ no      │
+│ dingtalk       │ channel │ no      │
+│ discord        │ channel │ no      │
+│ email          │ channel │ no      │
+│ feishu         │ channel │ no      │
+│ langfuse       │ feature │ no      │
+│ linear         │ channel │ no      │
+│ matrix         │ channel │ no      │
+│ mattermost     │ channel │ no      │
+│ mochat         │ channel │ no      │
+│ msteams        │ channel │ no      │
+│ nanoca_fixture │ channel │ no      │
+│ napcat         │ channel │ no      │
+│ olostep        │ feature │ no      │
+│ qq             │ channel │ no      │
+│ signal         │ channel │ no      │
+│ slack          │ channel │ no      │
+│ telegram       │ channel │ no      │
+│ websocket      │ channel │ yes     │
+│ wecom          │ channel │ no      │
+│ weixin         │ channel │ no      │
+│ whatsapp       │ channel │ no      │
+│ whatsapp_agent │ channel │ no      │
+└────────────────┴─────────┴─────────┘
+

@@ -1,0 +1,33 @@
+# step: 00-build-upstream-wheel
+# started: 2026-12-15T04:47:29Z
+# cwd: $WORKSPACE
+# command: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.EXE -NoProfile -ExecutionPolicy Bypass -File $WORKSPACE\scripts\build-upstream-wheel.ps1 -BuildRoot $BUILD_ROOT -LockPath $WORKSPACE\upstream\nanobot.lock
+# finished: 2026-12-15T04:48:14Z
+# exit code: 0
+
+WHEEL=$BUILD_ROOT\dist\nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl
+WHEEL_SHA256=746a9c2f077dbac1d65067eeed2e3df411ad977381231bba8c561f035c159960
+MANIFEST=$BUILD_ROOT\manifest\build-manifest.json
+
+[stderr]
+build-upstream-wheel: lock=$WORKSPACE\upstream\nanobot.lock
+build-upstream-wheel: build_root=$BUILD_ROOT
+build-upstream-wheel: upstream=https://github.com/HKUDS/nanobot tag=v0.5.0 commit=55265dcede0f97d79f2c68ad61aaa6164d4fe9b3 version=0.5.0
+build-upstream-wheel: local_version=0.5.0+nanoca.1 wheel=nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl
+patch series matches lock [patches].order (3 patches)
+fetching fresh pinned checkout via scripts/fetch-upstream.ps1
+checkout=$BUILD_ROOT\upstream-src\nanobot-v0.5.0 HEAD=55265dcede0f97d79f2c68ad61aaa6164d4fe9b3
+patch 0001-channel-entry-point-discovery.patch: git apply --check exit=0
+patch 0001-channel-entry-point-discovery.patch: git apply exit=0
+patch 0002-channel-factory-runtime-context.patch: git apply --check exit=0
+patch 0002-channel-factory-runtime-context.patch: git apply exit=0
+patch 0003-channel-extension-docs.patch: git apply --check exit=0
+patch 0003-channel-extension-docs.patch: git apply exit=0
+pyproject pyproject name=nanobot-ai version=0.5.0+nanoca.1
+building wheel: NANOBOT_SKIP_WEBUI_BUILD=1 uv build --wheel --python 3.12 --out-dir $BUILD_ROOT\wheel-out $BUILD_ROOT\upstream-src\nanobot-v0.5.0
+uv build exit=0
+verified wheel METADATA: name=nanobot-ai version=0.5.0+nanoca.1
+wheel=$BUILD_ROOT\dist\nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl sha256=746a9c2f077dbac1d65067eeed2e3df411ad977381231bba8c561f035c159960
+manifest=$BUILD_ROOT\manifest\build-manifest.json (copy: $BUILD_ROOT\manifest\build-20261215T044730Z.json)
+build-upstream-wheel: OK
+

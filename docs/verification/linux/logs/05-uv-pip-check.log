@@ -1,0 +1,13 @@
+# step: 05-uv-pip-check
+# started: 2026-12-15T04:48:23Z
+# cwd: $WORKSPACE
+# command: $HOME/.local/bin/uv pip check --python $EVIDENCE_ROOT/venv/bin/python
+# finished: 2026-12-15T04:48:23Z
+# exit code: 0
+
+
+[stderr]
+Using Python 3.12.13 environment at: $EVIDENCE_ROOT/venv
+Checked 114 packages in 1ms
+All installed packages are compatible
+

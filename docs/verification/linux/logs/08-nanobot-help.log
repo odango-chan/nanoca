@@ -1,0 +1,42 @@
+# step: 08-nanobot-help
+# started: 2026-12-15T04:48:38Z
+# cwd: $WORKSPACE
+# command: $EVIDENCE_ROOT/venv/bin/nanobot --help
+# finished: 2026-12-15T04:48:41Z
+# exit code: 0
+
+                                                                                
+ Usage: nanobot [OPTIONS] COMMAND [ARGS]...                                     
+                                                                                
+ 🐈 nanobot - Personal AI Assistant                                             
+                                                                                
+╭─ Options ────────────────────────────────────────────────────────────────────╮
+│ --home                        <dir>   Instance root directory                │
+│ --version             -v      <bool>                                         │
+│ --install-completion          <bool>  Install completion for the current     │
+│                                       shell.                                 │
+│ --show-completion             <bool>  Show completion for the current shell, │
+│                                       to copy it or customize the            │
+│                                       installation.                          │
+│ --help                -h      <bool>  Show this message and exit.            │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Commands ───────────────────────────────────────────────────────────────────╮
+│ update    Update nanobot in the current Python environment.                  │
+│ onboard   Initialize nanobot configuration and workspace.                    │
+│ trigger   Deliver a local trigger message to its bound chat session.         │
+│ webui     Prepare the local WebUI, start the gateway, and open the browser   │
+│           workbench.                                                         │
+│ agent     Chat in the terminal or send one message non-interactively.        │
+│ status    Show nanobot status.                                               │
+│ remote    Pair this server with a local nanobot. No public WebUI or relay.   │
+│ gateway   Start and manage the nanobot gateway.                              │
+│ channels  Manage channels                                                    │
+│ plugins   Manage optional nanobot features                                   │
+│ provider  Manage providers                                                   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+                                                                                
+ Run `nanobot` without a subcommand to start the terminal agent. Use `nanobot   
+ agent --help` for agent options.                                               
+                                                                                
+
+

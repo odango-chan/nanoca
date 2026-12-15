@@ -1,0 +1,17 @@
+# step: 04-install-nanoca-editable
+# started: 2026-12-15T04:48:49Z
+# cwd: $WORKSPACE
+# command: $HOME\.local\bin\uv.EXE pip install --python $EVIDENCE_ROOT\venv\Scripts\python.exe --no-deps -e $WORKSPACE
+# finished: 2026-12-15T04:48:53Z
+# exit code: 0
+
+
+[stderr]
+Using Python 3.12.13 environment at: $EVIDENCE_ROOT\venv
+Resolved 1 package in 5ms
+   Building nanoca @ $WORKSPACE
+      Built nanoca @ $WORKSPACE
+Prepared 1 package in 2.67s
+Installed 1 package in 18ms
+ + nanoca==0.1.0 (from $WORKSPACE)
+
