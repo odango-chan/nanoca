@@ -3,23 +3,31 @@
 
 This script orchestrates the real, executed verification recorded in the PR:
 
+0. scan tracked files for local absolute paths and lock/boundary integrity;
 1. (optional) build the patched upstream wheel from the pinned commit via
    ``scripts/build-upstream-wheel.{ps1,sh}`` (the build script fetches the
-   pinned source into a temp directory outside this repository);
-2. validate the wheel version and the patched modules it contains;
-3. create a clean ``uv`` venv, install the patched wheel + NanoCA (editable,
-   ``--no-deps``) and verify dependency consistency with ``uv pip check``;
+   pinned source into a temp directory outside this repository and enforces
+   the exact toolchain from ``[toolchain]`` in ``upstream/nanobot.lock``);
+2. validate the build manifest toolchain, the wheel version and the patched
+   modules it contains, and copy sanitized build evidence;
+3. create a clean ``uv`` venv with the locked Python, install the patched wheel
+   + exact pinned dev tools + NanoCA (editable, ``--no-deps``), verify
+   dependency consistency with ``uv pip check`` and verify the actual installed
+   toolchain versions;
 4. smoke-test imports, the ``nanobot``/``nanoca`` CLIs and plugin discovery;
 5. run the NanoCA test suite;
 6. run upstream regression tests (channels/manager surface) from a copy of the
    patched upstream tests against the installed patched wheel, in a venv that
    does NOT have NanoCA installed (so built-in discovery is not affected by the
-   external fixture entry point);
+   external fixture entry point), with the pinned lark-oapi version;
 7. write a JSON summary plus raw logs under the evidence directory.
 
-Nothing here writes to ``site-packages`` directly or modifies the repository at
-validation time. ``verification-runs/`` is git-ignored; selected evidence is
-copied into ``docs/verification/`` for the committed verification record.
+Evidence text is sanitized with stable placeholders (``$WORKSPACE``,
+``$BUILD_ROOT``, ``$EVIDENCE_ROOT``, ``$HOME``, ``$TEMP``) before it is written
+to logs/summary/JSON/copied build artifacts. Nothing here writes to
+``site-packages`` directly or modifies the repository at validation time.
+``verification-runs/`` is git-ignored; selected evidence is copied into
+``docs/verification/`` for the committed verification record.
 """
 
 from __future__ import annotations
@@ -40,12 +48,35 @@ import tomllib
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
+
+_SCRIPT_DIR = Path(__file__).resolve().parent
+if str(_SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPT_DIR))
+
+from check_public_paths import sanitize_bytes, sanitize_text, scan_tracked_paths  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LOCK_PATH = REPO_ROOT / "upstream" / "nanobot.lock"
 PLATFORM_TAG = "windows" if os.name == "nt" else "linux"
 EXCLUDED_DIRS = {"__pycache__", ".pytest_cache", ".git", ".venv", "node_modules"}
+_SANITIZE_ROOTS: dict[str, Any] = {}
+_SANITIZE: Callable[[str], str] = lambda value: value
+
+TOOLCHAIN_CODE = r"""
+import importlib.metadata as metadata
+import json
+import platform
+import sys
+
+result = {"python": platform.python_version(), "packages": {}}
+for name in sys.argv[1:]:
+    try:
+        result["packages"][name] = metadata.version(name)
+    except metadata.PackageNotFoundError:
+        result["packages"][name] = None
+print("NANOCA_TOOLCHAIN_JSON=" + json.dumps(result, sort_keys=True))
+"""
 
 SMOKE_CODE = r"""
 import dataclasses
@@ -114,6 +145,111 @@ def command_text(cmd: list[str]) -> str:
     return shlex.join(cmd)
 
 
+def sanitize_value(value: Any) -> Any:
+    """Recursively apply the evidence path sanitizer to a JSON-serializable value."""
+    if isinstance(value, str):
+        return _SANITIZE(value)
+    if isinstance(value, list):
+        return [sanitize_value(item) for item in value]
+    if isinstance(value, dict):
+        return {key: sanitize_value(item) for key, item in value.items()}
+    return value
+
+
+def sanitize_file(path: Path) -> None:
+    if path.is_file():
+        path.write_bytes(sanitize_bytes(path.read_bytes(), **_SANITIZE_ROOTS))
+
+
+def parse_marker(output: str, prefix: str) -> dict[str, Any]:
+    for line in output.splitlines():
+        if line.startswith(prefix):
+            try:
+                return json.loads(line.split("=", 1)[1])
+            except json.JSONDecodeError:
+                return {}
+    return {}
+
+
+def load_toolchain(lock: dict[str, Any]) -> dict[str, Any]:
+    exact = re.compile(r"^\d+(?:\.\d+)+$")
+
+    def exact_version(table: dict[str, Any], key: str, where: str) -> str:
+        value = table.get(key)
+        if not isinstance(value, str) or not exact.fullmatch(value):
+            raise GateFailure(f"upstream lock [{where}].{key} must be an exact version, got {value!r}")
+        return value
+
+    table = lock.get("toolchain")
+    if not isinstance(table, dict):
+        raise GateFailure("upstream lock is missing [toolchain]")
+    build_table = table.get("build")
+    if not isinstance(build_table, dict):
+        raise GateFailure("upstream lock is missing [toolchain.build]")
+    build: dict[str, str] = {}
+    for key, value in build_table.items():
+        if key == "windows":
+            continue
+        if not isinstance(value, str) or not exact.fullmatch(value):
+            raise GateFailure(f"upstream lock [toolchain.build].{key} must be an exact version, got {value!r}")
+        build[key] = value
+    for required in ("hatchling", "filelock", "loguru"):
+        if required not in build:
+            raise GateFailure(f"upstream lock [toolchain.build] is missing {required}")
+    windows_raw = build_table.get("windows", {})
+    if not isinstance(windows_raw, dict):
+        raise GateFailure("upstream lock [toolchain.build.windows] must be a table")
+    build_windows: dict[str, str] = {}
+    for key, value in windows_raw.items():
+        if not isinstance(value, str) or not exact.fullmatch(value):
+            raise GateFailure(
+                f"upstream lock [toolchain.build.windows].{key} must be an exact version, got {value!r}"
+            )
+        build_windows[key] = value
+    return {
+        "python": exact_version(table, "python", "toolchain"),
+        "uv": exact_version(table, "uv", "toolchain"),
+        "pytest": exact_version(table, "pytest", "toolchain"),
+        "pytest-asyncio": exact_version(table, "pytest-asyncio", "toolchain"),
+        "lark-oapi": exact_version(table, "lark-oapi", "toolchain"),
+        "build": build,
+        "build_windows": build_windows,
+    }
+
+
+def verify_build_toolchain(manifest: dict[str, Any], toolchain: dict[str, Any]) -> dict[str, Any]:
+    recorded = manifest.get("toolchain")
+    if not isinstance(recorded, dict):
+        raise GateFailure("build manifest is missing the toolchain section")
+    python_row = recorded.get("python")
+    if not isinstance(python_row, dict) or python_row.get("locked") != toolchain["python"] or python_row.get("actual") != toolchain["python"]:
+        raise GateFailure(
+            f"build manifest Python {python_row!r} does not match lock [toolchain].python={toolchain['python']}"
+        )
+    uv_row = recorded.get("uv")
+    if not isinstance(uv_row, dict) or uv_row.get("locked") != toolchain["uv"] or uv_row.get("actual") != toolchain["uv"]:
+        raise GateFailure(
+            f"build manifest uv {uv_row!r} does not match lock [toolchain].uv={toolchain['uv']}"
+        )
+    expected = dict(toolchain["build"])
+    if os.name == "nt":
+        expected.update(toolchain["build_windows"])
+    requirements = recorded.get("requirements")
+    if not isinstance(requirements, dict):
+        raise GateFailure("build manifest toolchain requirements are missing")
+    if set(requirements) != set(expected):
+        raise GateFailure(
+            f"build manifest build requirements {sorted(requirements)} != locked {sorted(expected)}"
+        )
+    for name, version in expected.items():
+        row = requirements.get(name)
+        if not isinstance(row, dict) or row.get("locked") != version or row.get("actual") != version:
+            raise GateFailure(
+                f"build manifest requirement {name}={row!r} does not match lock {version!r}"
+            )
+    return {"status": "PASS", "python": python_row, "uv": uv_row, "requirements": requirements}
+
+
 def load_lock(path: Path) -> dict[str, Any]:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     if data.get("schema") != "nanoca.upstream-lock/v1":
@@ -151,8 +287,8 @@ def run_command(
     header = (
         f"# step: {name}\n"
         f"# started: {utc_now()}\n"
-        f"# cwd: {cwd}\n"
-        f"# command: {command_text(cmd)}\n"
+        f"# cwd: {_SANITIZE(str(cwd))}\n"
+        f"# command: {_SANITIZE(command_text(cmd))}\n"
     )
     try:
         proc = subprocess.run(
@@ -167,12 +303,14 @@ def run_command(
         )
     except FileNotFoundError as exc:
         log_path.parent.mkdir(parents=True, exist_ok=True)
-        log_path.write_text(header + f"\n# command not found: {exc}\n", encoding="utf-8")
+        log_path.write_text(_SANITIZE(header + f"\n# command not found: {exc}\n"), encoding="utf-8")
         raise GateFailure(f"{name}: command not found: {cmd[0]}") from exc
     except subprocess.TimeoutExpired as exc:
         log_path.parent.mkdir(parents=True, exist_ok=True)
         log_path.write_text(
-            header + f"\n# TIMEOUT after {timeout}s\n{(exc.stdout or '')}\n{(exc.stderr or '')}\n",
+            _SANITIZE(
+                header + f"\n# TIMEOUT after {timeout}s\n{(exc.stdout or '')}\n{(exc.stderr or '')}\n"
+            ),
             encoding="utf-8",
         )
         raise GateFailure(f"{name}: timed out after {timeout}s") from exc
@@ -181,17 +319,17 @@ def run_command(
         output += "\n[stderr]\n" + proc.stderr
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_text(
-        header + f"# finished: {utc_now()}\n# exit code: {proc.returncode}\n\n{output}\n",
+        _SANITIZE(header + f"# finished: {utc_now()}\n# exit code: {proc.returncode}\n\n{output}\n"),
         encoding="utf-8",
     )
     step = {
         "name": name,
-        "command": command_text(cmd),
-        "cwd": str(cwd),
+        "command": _SANITIZE(command_text(cmd)),
+        "cwd": _SANITIZE(str(cwd)),
         "exitCode": proc.returncode,
         "status": "PASS" if proc.returncode == 0 else "FAIL",
         "durationSeconds": round(time.time() - started, 2),
-        "log": str(log_path),
+        "log": _SANITIZE(str(log_path)),
         "output": output,
     }
     if required and proc.returncode != 0:
@@ -407,12 +545,13 @@ def copy_upstream_tests(source_dir: Path, destination: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    global _SANITIZE, _SANITIZE_ROOTS
+
     parser = argparse.ArgumentParser(description="Run the NanoCA Stage A verification gate")
     parser.add_argument("--wheel", type=Path, default=None, help="use an existing patched wheel instead of building")
     parser.add_argument("--skip-build", action="store_true", help="do not invoke the upstream wheel build")
     parser.add_argument("--build-root", type=Path, default=None, help="build root outside the repo (default $TEMP/nanoca-build)")
     parser.add_argument("--evidence-dir", type=Path, default=None, help="where logs/summary are written")
-    parser.add_argument("--python-version", default="3.12", help="uv-managed Python version for the clean venv")
     parser.add_argument("--skip-upstream-regression", action="store_true", help="skip the upstream channel regression tests")
     parser.add_argument("--timeout", type=int, default=1800, help="per-command timeout in seconds")
     args = parser.parse_args(argv)
@@ -431,7 +570,18 @@ def main(argv: list[str] | None = None) -> int:
     ).resolve()
     evidence_dir.mkdir(parents=True, exist_ok=True)
 
+    _SANITIZE_ROOTS = {
+        "workspace": REPO_ROOT,
+        "build_root": build_root,
+        "evidence_root": evidence_dir,
+        "home": Path.home(),
+        "temp": Path(tempfile.gettempdir()),
+    }
+    _SANITIZE = lambda text: sanitize_text(text, **_SANITIZE_ROOTS)  # noqa: E731
+
     lock = load_lock(LOCK_PATH)
+    toolchain = load_toolchain(lock)
+    locked_python = toolchain["python"]
     local_version = lock["build"]["local_version"]
     distribution = lock["upstream"]["distribution"]
     started = utc_now()
@@ -450,6 +600,21 @@ def main(argv: list[str] | None = None) -> int:
             "localVersion": local_version,
             "wheel": lock["build"]["wheel"],
         },
+        "toolchain": {
+            "locked": {
+                "python": toolchain["python"],
+                "uv": toolchain["uv"],
+                "build": toolchain["build"],
+                "build_windows": toolchain["build_windows"],
+                "pytest": toolchain["pytest"],
+                "pytest-asyncio": toolchain["pytest-asyncio"],
+                "lark-oapi": toolchain["lark-oapi"],
+            },
+            "driver": {
+                "python": platform.python_version(),
+                "implementation": platform.python_implementation(),
+            },
+        },
         "environment": {
             "platform": platform.platform(),
             "machine": platform.machine(),
@@ -460,7 +625,19 @@ def main(argv: list[str] | None = None) -> int:
         "checks": {},
     }
     try:
-        summary["environment"]["uv"] = tool_version(["uv", "--version"])
+        uv_bin = shutil.which("uv")
+        if not uv_bin:
+            raise GateFailure("uv is required for the build/clean-environment steps")
+        uv_version_string = tool_version([uv_bin, "--version"])
+        uv_match = re.match(r"^uv\s+(\S+)", uv_version_string)
+        uv_version = uv_match.group(1) if uv_match else ""
+        if uv_version != toolchain["uv"]:
+            raise GateFailure(
+                f"uv version mismatch: lock={toolchain['uv']} actual={uv_version or '<unknown>'} "
+                f"({uv_version_string or '<no output>'}); install uv {toolchain['uv']}"
+            )
+        summary["environment"]["uv"] = uv_version_string
+        summary["toolchain"]["driver"]["uv"] = uv_version_string
         summary["environment"]["git"] = tool_version(["git", "--version"])
         summary["git"] = {
             "head": tool_version(["git", "rev-parse", "HEAD"]),
@@ -468,7 +645,33 @@ def main(argv: list[str] | None = None) -> int:
             "status": tool_output(["git", "status", "--porcelain"]),
         }
 
-        # 0. lock/patch integrity
+        # 0a. public-repository hygiene: tracked files must not contain local absolute paths
+        public_scan = scan_tracked_paths(REPO_ROOT)
+        public_scan_log = logs_dir / "public-path-scan.log"
+        public_scan_log.write_text(
+            _SANITIZE(json.dumps(public_scan, indent=2, sort_keys=True) + "\n"), encoding="utf-8"
+        )
+        summary["checks"]["publicPaths"] = {
+            "ok": public_scan["ok"],
+            "filesScanned": public_scan["filesScanned"],
+            "patterns": public_scan["patterns"],
+            "findings": public_scan["findings"][:20],
+        }
+        summary["steps"].append(
+            {
+                "name": "public-path-scan",
+                "command": "check_public_paths.scan_tracked_paths(REPO_ROOT)",
+                "cwd": _SANITIZE(str(REPO_ROOT)),
+                "exitCode": 0 if public_scan["ok"] else 1,
+                "status": "PASS" if public_scan["ok"] else "FAIL",
+                "log": _SANITIZE(str(public_scan_log)),
+            }
+        )
+        if not public_scan["ok"]:
+            bad_files = sorted({finding["file"] for finding in public_scan["findings"]})
+            raise GateFailure(f"public-path scan found local absolute paths in tracked files: {bad_files}")
+
+        # 0b. lock/patch integrity
         patches = patch_hashes(lock, REPO_ROOT)
         summary["checks"]["patches"] = patches
         bad_patches = [row["file"] for row in patches if row["status"] != "PASS"]
@@ -477,6 +680,8 @@ def main(argv: list[str] | None = None) -> int:
 
         # 1. build (or use explicit wheel)
         wheel: Path
+        build_ran = False
+        existing_build_logs: set[str] = set()
         if args.wheel is not None:
             wheel = args.wheel.resolve()
             summary["steps"].append({"name": "build", "status": "SKIPPED", "reason": "--wheel provided"})
@@ -484,7 +689,14 @@ def main(argv: list[str] | None = None) -> int:
             summary["steps"].append({"name": "build", "status": "SKIPPED", "reason": "--skip-build"})
             wheel = find_wheel(build_root, lock, None)
         else:
+            build_ran = True
             build_root.mkdir(parents=True, exist_ok=True)
+            build_logs_root = build_root / "logs"
+            existing_build_logs = (
+                {path.name for path in build_logs_root.glob("*") if path.is_file()}
+                if build_logs_root.is_dir()
+                else set()
+            )
             env = clean_environment()
             env["NANOCA_BUILD_ROOT"] = str(build_root)
             env["NANOCA_LOCK"] = str(LOCK_PATH)
@@ -525,7 +737,8 @@ def main(argv: list[str] | None = None) -> int:
         summary["wheel"] = {"path": str(wheel), "sha256": sha256_file(wheel), "sizeBytes": wheel.stat().st_size}
         summary["checks"]["wheel"] = inspect_wheel(wheel, lock)
 
-        # 2. read build manifest if present, locate patched source for regression tests
+        # 2. verify the build manifest toolchain, copy sanitized build evidence,
+        #    locate the patched source tree for the upstream regression tests
         manifest_path = build_root / "manifest" / "build-manifest.json"
         manifest: dict[str, Any] | None = None
         if manifest_path.is_file():
@@ -533,19 +746,37 @@ def main(argv: list[str] | None = None) -> int:
                 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
                 manifest = None
-        summary["buildManifest"] = str(manifest_path) if manifest_path.is_file() else None
+        if build_ran:
+            if manifest is None:
+                raise GateFailure(f"build manifest not found or unreadable: {manifest_path}")
+            summary["checks"]["buildToolchain"] = verify_build_toolchain(manifest, toolchain)
+            summary["toolchain"]["build"] = manifest.get("toolchain")
+            evidence_manifest = evidence_dir / "build-manifest.json"
+            evidence_manifest.write_text(
+                _SANITIZE(json.dumps(manifest, indent=2, sort_keys=True) + "\n"), encoding="utf-8"
+            )
+            summary["buildManifest"] = _SANITIZE(str(evidence_manifest))
+            build_logs_dir = evidence_dir / "build-logs"
+            build_logs_dir.mkdir(parents=True, exist_ok=True)
+            for source in sorted((build_root / "logs").glob("*")):
+                if not source.is_file() or source.name in existing_build_logs:
+                    continue
+                (build_logs_dir / source.name).write_bytes(
+                    sanitize_bytes(source.read_bytes(), **_SANITIZE_ROOTS)
+                )
+        else:
+            summary["buildManifest"] = _SANITIZE(str(manifest_path)) if manifest_path.is_file() else None
+            if manifest is not None:
+                summary["toolchain"]["build"] = manifest.get("toolchain")
 
         # 3. clean venv + install
-        uv_bin = shutil.which("uv")
-        if not uv_bin:
-            raise GateFailure("uv is required for the clean environment step")
         venv_dir = evidence_dir / "venv"
         env_clean = clean_environment()
         env_clean["UV_CACHE_DIR"] = str(evidence_dir / "uv-cache")
         (evidence_dir / "uv-cache").mkdir(parents=True, exist_ok=True)
         step = run_command(
             "01-create-venv",
-            [uv_bin, "venv", "--python", args.python_version, "--seed", "--clear", str(venv_dir)],
+            [uv_bin, "venv", "--python", locked_python, "--seed", "--clear", str(venv_dir)],
             logs_dir=logs_dir,
             cwd=REPO_ROOT,
             env=env_clean,
@@ -572,7 +803,10 @@ def main(argv: list[str] | None = None) -> int:
             return step
 
         uv_pip("02-install-patched-wheel", [str(wheel)])
-        uv_pip("03-install-dev-tools", ["pytest>=9.0.0,<10.0.0", "pytest-asyncio>=1.3.0,<2.0.0"])
+        uv_pip(
+            "03-install-dev-tools",
+            [f"pytest=={toolchain['pytest']}", f"pytest-asyncio=={toolchain['pytest-asyncio']}"],
+        )
         # --no-deps: the exact nanobot-ai pin is already installed from the patched wheel.
         uv_pip("04-install-nanoca-editable", ["--no-deps", "-e", str(REPO_ROOT)])
         check_step = run_command(
@@ -587,6 +821,44 @@ def main(argv: list[str] | None = None) -> int:
         summary["steps"].append(check_step)
 
         env_test = test_environment(evidence_dir)
+
+        # 3b. verify the actual installed toolchain in the clean venv
+        toolchain_step = run_command(
+            "05b-verify-installed-toolchain",
+            [
+                str(vpy),
+                "-c",
+                TOOLCHAIN_CODE,
+                "nanobot-ai",
+                "nanoca",
+                "pytest",
+                "pytest-asyncio",
+            ],
+            logs_dir=logs_dir,
+            cwd=REPO_ROOT,
+            env=env_test,
+            timeout=args.timeout,
+        )
+        installed_payload = parse_marker(toolchain_step["output"], "NANOCA_TOOLCHAIN_JSON=")
+        toolchain_step["output"] = ""
+        summary["steps"].append(toolchain_step)
+        if not installed_payload:
+            raise GateFailure("installed-toolchain check did not emit NANOCA_TOOLCHAIN_JSON")
+        installed_packages = installed_payload.get("packages", {})
+        for label, actual, expected in (
+            ("python", installed_payload.get("python"), locked_python),
+            ("nanobot-ai", installed_packages.get("nanobot-ai"), local_version),
+            ("pytest", installed_packages.get("pytest"), toolchain["pytest"]),
+            ("pytest-asyncio", installed_packages.get("pytest-asyncio"), toolchain["pytest-asyncio"]),
+        ):
+            if actual != expected:
+                raise GateFailure(
+                    f"installed {label} version mismatch: actual={actual!r} expected={expected!r}"
+                )
+        if not installed_packages.get("nanoca"):
+            raise GateFailure("nanoca distribution is not installed in the clean venv")
+        summary["checks"]["installedToolchain"] = installed_payload
+        summary["toolchain"]["installed"] = installed_payload
 
         # 4. smoke imports / discovery
         smoke = run_command(
@@ -640,8 +912,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         step["output"] = ""
         summary["steps"].append(step)
+        sanitize_file(verify_pin_json)
 
-        probe_json = evidence_dir / "probe.json"
+        probe_json = evidence_dir / "probe-final.json"
         step = run_command(
             "12-nanoca-probe",
             [str(nanoca_bin), "probe", "--json", str(probe_json)],
@@ -652,6 +925,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         step["output"] = ""
         summary["steps"].append(step)
+        sanitize_file(probe_json)
 
         # 6. NanoCA test suite
         tests = run_command(
@@ -695,7 +969,7 @@ def main(argv: list[str] | None = None) -> int:
             upstream_venv = evidence_dir / "venv-upstream"
             step = run_command(
                 "14a-create-upstream-venv",
-                [uv_bin, "venv", "--python", args.python_version, "--seed", "--clear", str(upstream_venv)],
+                [uv_bin, "venv", "--python", locked_python, "--seed", "--clear", str(upstream_venv)],
                 logs_dir=logs_dir,
                 cwd=REPO_ROOT,
                 env=env_clean,
@@ -707,7 +981,10 @@ def main(argv: list[str] | None = None) -> int:
             up_py = up_bin / ("python.exe" if os.name == "nt" else "python")
             for name, extra in (
                 ("14b-upstream-install-wheel", [str(wheel)]),
-                ("14c-upstream-install-dev-tools", ["pytest>=9.0.0,<10.0.0", "pytest-asyncio>=1.3.0,<2.0.0"]),
+                (
+                    "14c-upstream-install-dev-tools",
+                    [f"pytest=={toolchain['pytest']}", f"pytest-asyncio=={toolchain['pytest-asyncio']}"],
+                ),
             ):
                 step = run_command(
                     name,
@@ -727,7 +1004,7 @@ def main(argv: list[str] | None = None) -> int:
             # into the *upstream test* venv.
             step = run_command(
                 "14c2-upstream-install-channel-deps",
-                [uv_bin, "pip", "install", "--python", str(up_py), "lark-oapi>=1.5.0,<2.0.0"],
+                [uv_bin, "pip", "install", "--python", str(up_py), f"lark-oapi=={toolchain['lark-oapi']}"],
                 logs_dir=logs_dir,
                 cwd=REPO_ROOT,
                 env=env_clean,
@@ -735,6 +1012,31 @@ def main(argv: list[str] | None = None) -> int:
             )
             step["output"] = ""
             summary["steps"].append(step)
+            toolchain_step = run_command(
+                "14c3-verify-upstream-toolchain",
+                [str(up_py), "-c", TOOLCHAIN_CODE, "nanobot-ai", "lark-oapi"],
+                logs_dir=logs_dir,
+                cwd=REPO_ROOT,
+                env=env_test,
+                timeout=args.timeout,
+            )
+            upstream_payload = parse_marker(toolchain_step["output"], "NANOCA_TOOLCHAIN_JSON=")
+            toolchain_step["output"] = ""
+            summary["steps"].append(toolchain_step)
+            if not upstream_payload:
+                raise GateFailure("upstream-toolchain check did not emit NANOCA_TOOLCHAIN_JSON")
+            upstream_packages = upstream_payload.get("packages", {})
+            for label, actual, expected in (
+                ("python", upstream_payload.get("python"), locked_python),
+                ("nanobot-ai", upstream_packages.get("nanobot-ai"), local_version),
+                ("lark-oapi", upstream_packages.get("lark-oapi"), toolchain["lark-oapi"]),
+            ):
+                if actual != expected:
+                    raise GateFailure(
+                        f"upstream {label} version mismatch: actual={actual!r} expected={expected!r}"
+                    )
+            summary["checks"]["upstreamToolchain"] = upstream_payload
+            summary["toolchain"]["upstreamRegression"] = upstream_payload
             reg = run_command(
                 "14d-upstream-regression",
                 [
@@ -762,18 +1064,19 @@ def main(argv: list[str] | None = None) -> int:
     except GateFailure as exc:
         summary["ok"] = False
         summary["failure"] = str(exc)
-        print(f"VERIFY FAILED: {exc}", file=sys.stderr)
+        print(f"VERIFY FAILED: {_SANITIZE(str(exc))}", file=sys.stderr)
     except Exception as exc:  # noqa: BLE001 - always produce a summary
         summary["ok"] = False
         summary["failure"] = f"{type(exc).__name__}: {exc}"
-        print(f"VERIFY ERROR: {summary['failure']}", file=sys.stderr)
+        print(f"VERIFY ERROR: {_SANITIZE(summary['failure'])}", file=sys.stderr)
     finally:
         summary["finishedAt"] = utc_now()
+        summary = sanitize_value(summary)
         summary_path = evidence_dir / "verify-summary.json"
         summary_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
-    print(f"summary: {evidence_dir / 'verify-summary.json'}")
-    print(f"logs:    {logs_dir}")
+    print(f"summary: {_SANITIZE(str(evidence_dir / 'verify-summary.json'))}")
+    print(f"logs:    {_SANITIZE(str(logs_dir))}")
     if summary.get("wheel"):
         print(f"wheel:   {summary['wheel']['path']} sha256={summary['wheel']['sha256']}")
     for check_name in ("nanocaTests", "upstreamRegression"):

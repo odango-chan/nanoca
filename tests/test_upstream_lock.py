@@ -8,6 +8,7 @@ repository.
 
 from __future__ import annotations
 
+import re
 import tomllib
 
 from nanoca.bootstrap.lock import SCHEMA, load_lock, read_series, repo_root, sha256_file
@@ -28,6 +29,49 @@ def test_lock_pins_exact_upstream() -> None:
     assert lock.integration_mode == "minimal-patch"
     assert lock.entry_point_group == "nanobot.channels"
     assert lock.expected_distribution == "nanobot-ai==0.5.0+nanoca.1"
+
+
+def test_toolchain_lock_pins_exact_versions() -> None:
+    lock = load_lock()
+    toolchain = lock.toolchain
+    assert toolchain.python == "3.12.13"
+    assert toolchain.uv == "0.13.10"
+    assert toolchain.pytest == "9.2.0"
+    assert toolchain.pytest_asyncio == "1.5.0"
+    assert toolchain.lark_oapi == "1.9.0"
+    assert toolchain.build == {
+        "hatchling": "1.33.0",
+        "filelock": "4.6.0",
+        "loguru": "0.8.0",
+        "packaging": "26.4",
+        "pathspec": "1.1.1",
+        "pluggy": "1.7.0",
+        "tomlkit": "0.15.3",
+        "trove-classifiers": "2026.9.21.13",
+    }
+    assert toolchain.build_windows == {
+        "colorama": "0.4.6",
+        "win32-setctime": "1.2.1",
+    }
+    exact = re.compile(r"^\d+(?:\.\d+)+$")
+    for version in (
+        toolchain.python,
+        toolchain.uv,
+        toolchain.pytest,
+        toolchain.pytest_asyncio,
+        toolchain.lark_oapi,
+        *toolchain.build.values(),
+        *toolchain.build_windows.values(),
+    ):
+        assert exact.fullmatch(version), version
+
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["build-system"]["requires"] == [f"hatchling=={toolchain.build['hatchling']}"]
+    assert pyproject["build-system"]["build-backend"] == "hatchling.build"
+    assert pyproject["project"]["optional-dependencies"]["dev"] == [
+        f"pytest=={toolchain.pytest}",
+        f"pytest-asyncio=={toolchain.pytest_asyncio}",
+    ]
 
 
 def test_patch_series_order_and_sha256() -> None:
@@ -77,5 +121,6 @@ def test_verify_pin_reports_installed_patched_distribution() -> None:
         "distribution.import",
         "source.no_vendored_upstream",
         "patches.files",
+        "lock.toolchain",
     ):
         assert checks[required]["status"] == PASS, checks[required]

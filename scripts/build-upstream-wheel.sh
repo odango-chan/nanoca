@@ -19,9 +19,12 @@ Environment:
   NANOCA_LOCK               upstream lock path (default: <repo>/upstream/nanobot.lock)
   NANOCA_BUILD_ROOT         build root outside the repository (default: ${TMPDIR:-/tmp}/nanoca-build)
   NANOCA_PYTHON             Python >= 3.11 executable used to read the lock / rewrite metadata
-  NANOCA_BUILD_PYTHON       Python version used by `uv build` (default: 3.12)
   NANOCA_COPY_WHEEL_TO_REPO set to 1 to also copy the wheel into <repo>/dist
   NANOCA_REPO_DIST          override the optional repo dist directory
+
+The build Python, uv, Hatchling and the rest of the build environment are
+taken from [toolchain] in upstream/nanobot.lock and are verified before the
+wheel is built; NANOCA_BUILD_PYTHON, if set, must equal [toolchain].python.
 
 Outputs:
   <build-root>/dist/<lock [build].wheel>
@@ -35,7 +38,6 @@ EOF
 LOCK_PATH="${NANOCA_LOCK:-}"
 BUILD_ROOT="${NANOCA_BUILD_ROOT:-}"
 PYTHON_OVERRIDE="${NANOCA_PYTHON:-}"
-BUILD_PYTHON="${NANOCA_BUILD_PYTHON:-3.12}"
 COPY_TO_REPO_DIST=0
 if [ "${NANOCA_COPY_WHEEL_TO_REPO:-0}" = "1" ]; then
     COPY_TO_REPO_DIST=1
@@ -110,6 +112,11 @@ fi
 mkdir -p "$BUILD_ROOT"
 BUILD_ROOT=$(CDPATH= cd -- "$BUILD_ROOT" && pwd)
 mkdir -p "$BUILD_ROOT/logs" "$BUILD_ROOT/manifest" "$BUILD_ROOT/dist"
+if [ -z "${UV_CACHE_DIR:-}" ]; then
+    UV_CACHE_DIR="$BUILD_ROOT/uv-cache"
+    export UV_CACHE_DIR
+fi
+mkdir -p "$UV_CACHE_DIR"
 
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -142,26 +149,49 @@ PATCH_DIRECTORY=""
 LOCAL_VERSION=""
 WHEEL_FILENAME=""
 
-"$PYTHON_BIN" - "$LOCK_PATH" "$TMP_WORK/order.txt" "$TMP_WORK/entries.txt" "$TMP_WORK/lockmeta.txt" <<'PY'
+"$PYTHON_BIN" - "$LOCK_PATH" "$TMP_WORK/order.txt" "$TMP_WORK/entries.txt" "$TMP_WORK/lockmeta.txt" "$TMP_WORK/toolchain-reqs.txt" <<'PY'
 import sys
 
 import tomllib
 
-lock_path, order_path, entries_path, meta_path = sys.argv[1:5]
+lock_path, order_path, entries_path, meta_path, reqs_path = sys.argv[1:6]
 with open(lock_path, "rb") as handle:
     lock = tomllib.load(handle)
 upstream = lock["upstream"]
 integration = lock["integration"]
 patches = lock["patches"]
 build = lock["build"]
+toolchain = lock.get("toolchain")
+if not isinstance(toolchain, dict):
+    raise SystemExit("upstream lock is missing [toolchain]")
+try:
+    toolchain_python = toolchain["python"]
+    toolchain_uv = toolchain["uv"]
+    build_table = toolchain["build"]
+except KeyError as exc:
+    raise SystemExit(f"upstream lock [toolchain] is missing required field {exc}") from exc
+if not isinstance(toolchain_python, str) or not isinstance(toolchain_uv, str):
+    raise SystemExit("upstream lock [toolchain].python and [toolchain].uv must be strings")
+if not isinstance(build_table, dict):
+    raise SystemExit("upstream lock [toolchain.build] must be a table")
+build_reqs = {name: version for name, version in build_table.items() if isinstance(version, str)}
+windows_table = build_table.get("windows")
+if sys.platform.startswith("win") and isinstance(windows_table, dict):
+    build_reqs.update({name: version for name, version in windows_table.items() if isinstance(version, str)})
+for required_name in ("hatchling", "filelock", "loguru"):
+    if required_name not in build_reqs:
+        raise SystemExit(f"upstream lock [toolchain.build] is missing required build requirement {required_name}")
+with open(reqs_path, "w", encoding="utf-8", newline="\n") as handle:
+    for name in sorted(build_reqs):
+        handle.write(f"{name}=={build_reqs[name]}\n")
 
-with open(order_path, "w", encoding="utf-8") as handle:
+with open(order_path, "w", encoding="utf-8", newline="\n") as handle:
     for name in patches["order"]:
         handle.write(str(name) + "\n")
-with open(entries_path, "w", encoding="utf-8") as handle:
+with open(entries_path, "w", encoding="utf-8", newline="\n") as handle:
     for entry in patches["entries"]:
         handle.write(str(entry["file"]) + "|" + str(entry["sha256"]) + "\n")
-with open(meta_path, "w", encoding="utf-8") as handle:
+with open(meta_path, "w", encoding="utf-8", newline="\n") as handle:
     handle.write("lock_schema=" + lock["schema"] + "\n")
     handle.write("repository=" + upstream["repository"] + "\n")
     handle.write("tag=" + upstream["tag"] + "\n")
@@ -173,6 +203,8 @@ with open(meta_path, "w", encoding="utf-8") as handle:
     handle.write("patch_directory=" + patches["directory"] + "\n")
     handle.write("local_version=" + build["local_version"] + "\n")
     handle.write("wheel_filename=" + build["wheel"] + "\n")
+    handle.write("toolchain_python=" + toolchain_python + "\n")
+    handle.write("toolchain_uv=" + toolchain_uv + "\n")
 PY
 
 while IFS= read -r line; do
@@ -191,10 +223,12 @@ while IFS= read -r line; do
         patch_directory) PATCH_DIRECTORY=$value ;;
         local_version) LOCAL_VERSION=$value ;;
         wheel_filename) WHEEL_FILENAME=$value ;;
+        toolchain_python) TOOLCHAIN_PYTHON=$value ;;
+        toolchain_uv) TOOLCHAIN_UV=$value ;;
     esac
 done < "$TMP_WORK/lockmeta.txt"
 
-for required in REPOSITORY TAG COMMIT DISTRIBUTION UPSTREAM_VERSION LOCAL_VERSION WHEEL_FILENAME PATCH_SERIES PATCH_DIRECTORY; do
+for required in REPOSITORY TAG COMMIT DISTRIBUTION UPSTREAM_VERSION LOCAL_VERSION WHEEL_FILENAME PATCH_SERIES PATCH_DIRECTORY TOOLCHAIN_PYTHON TOOLCHAIN_UV; do
     eval "value=\${$required}"
     [ -n "$value" ] || die "upstream lock is missing a required field ($required)"
 done
@@ -210,6 +244,122 @@ log "build-upstream-wheel: lock=$LOCK_PATH"
 log "build-upstream-wheel: build_root=$BUILD_ROOT"
 log "build-upstream-wheel: upstream=$REPOSITORY tag=$TAG commit=$COMMIT version=$UPSTREAM_VERSION"
 log "build-upstream-wheel: local_version=$LOCAL_VERSION wheel=$WHEEL_FILENAME"
+
+# ---- exact build toolchain (fail closed on any mismatch) -----------------
+if [ -n "${NANOCA_BUILD_PYTHON:-}" ] && [ "$NANOCA_BUILD_PYTHON" != "$TOOLCHAIN_PYTHON" ]; then
+    die "NANOCA_BUILD_PYTHON=$NANOCA_BUILD_PYTHON does not match lock [toolchain].python=$TOOLCHAIN_PYTHON"
+fi
+UV_BIN=$(command -v uv || true)
+if [ -z "$UV_BIN" ] && [ -x "${HOME:-}/.local/bin/uv" ]; then
+    UV_BIN="${HOME}/.local/bin/uv"
+fi
+[ -n "$UV_BIN" ] || die "uv is required to build the wheel (https://docs.astral.sh/uv/)"
+UV_VERSION_STRING=$("$UV_BIN" --version 2>&1 | head -n 1)
+UV_VERSION_ACTUAL=$(printf '%s\n' "$UV_VERSION_STRING" | awk '{print $2}')
+if [ "$UV_VERSION_ACTUAL" != "$TOOLCHAIN_UV" ]; then
+    die "uv version mismatch: lock=$TOOLCHAIN_UV actual=${UV_VERSION_ACTUAL:-<unknown>} ($UV_VERSION_STRING); install uv $TOOLCHAIN_UV"
+fi
+
+TOOLCHAIN_VENV="$BUILD_ROOT/toolchain-venv"
+TOOLCHAIN_VENV_LOG="$BUILD_ROOT/logs/toolchain-venv-$STAMP.log"
+TOOLCHAIN_INSTALL_LOG="$BUILD_ROOT/logs/toolchain-install-$STAMP.log"
+if "$UV_BIN" venv --python "$TOOLCHAIN_PYTHON" --clear "$TOOLCHAIN_VENV" > "$TOOLCHAIN_VENV_LOG" 2>&1; then
+    TOOLCHAIN_VENV_RC=0
+else
+    TOOLCHAIN_VENV_RC=$?
+fi
+if [ "$TOOLCHAIN_VENV_RC" -ne 0 ]; then
+    tail -n 40 "$TOOLCHAIN_VENV_LOG" >&2
+    die "failed to create locked toolchain venv (python=$TOOLCHAIN_PYTHON)"
+fi
+if [ -d "$TOOLCHAIN_VENV/Scripts" ]; then
+    TOOLCHAIN_PY="$TOOLCHAIN_VENV/Scripts/python.exe"
+else
+    TOOLCHAIN_PY="$TOOLCHAIN_VENV/bin/python"
+fi
+[ -x "$TOOLCHAIN_PY" ] || die "locked toolchain python not found at $TOOLCHAIN_PY"
+TOOLCHAIN_PYTHON_ACTUAL=$("$TOOLCHAIN_PY" -c 'import platform; print(platform.python_version())' 2>/dev/null)
+if [ "$TOOLCHAIN_PYTHON_ACTUAL" != "$TOOLCHAIN_PYTHON" ]; then
+    die "Python version mismatch: lock=$TOOLCHAIN_PYTHON actual=${TOOLCHAIN_PYTHON_ACTUAL:-<unknown>}"
+fi
+if "$UV_BIN" pip install --python "$TOOLCHAIN_PY" -r "$TMP_WORK/toolchain-reqs.txt" > "$TOOLCHAIN_INSTALL_LOG" 2>&1; then
+    TOOLCHAIN_INSTALL_RC=0
+else
+    TOOLCHAIN_INSTALL_RC=$?
+fi
+if [ "$TOOLCHAIN_INSTALL_RC" -ne 0 ]; then
+    tail -n 40 "$TOOLCHAIN_INSTALL_LOG" >&2
+    die "failed to install locked build toolchain"
+fi
+cat > "$TMP_WORK/toolchain_dump.py" <<'PY'
+import importlib.metadata as metadata
+
+
+def normalize(name: str) -> str:
+    return name.strip().lower().replace("_", "-")
+
+
+rows = []
+for dist in metadata.distributions():
+    name = dist.metadata.get("Name")
+    if name:
+        rows.append((normalize(name), dist.version))
+for name, version in sorted(rows):
+    print(f"{name}={version}")
+PY
+if ! "$TOOLCHAIN_PY" "$TMP_WORK/toolchain_dump.py" > "$TMP_WORK/toolchain-installed.txt" 2> "$TMP_WORK/toolchain-dump.err"; then
+    cat "$TMP_WORK/toolchain-dump.err" >&2
+    die "failed to inspect locked build toolchain"
+fi
+cat > "$TMP_WORK/toolchain_compare.py" <<'PY'
+import sys
+
+reqs_path, installed_path, meta_path = sys.argv[1:4]
+
+
+def normalize(name: str) -> str:
+    return name.strip().lower().replace("_", "-")
+
+
+def demands(path: str, separator: str) -> dict[str, str]:
+    result: dict[str, str] = {}
+    with open(path, encoding="utf-8") as handle:
+        for raw in handle:
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            name, version = line.split(separator, 1)
+            result[normalize(name)] = version.strip()
+    return result
+
+
+expected = demands(reqs_path, "==")
+actual = demands(installed_path, "=")
+
+if actual != expected:
+    missing = sorted(set(expected) - set(actual))
+    unexpected = sorted(set(actual) - set(expected))
+    mismatched = sorted(
+        name for name in set(expected) & set(actual) if expected[name] != actual[name]
+    )
+    print(
+        f"toolchain mismatch: missing={missing} unexpected={unexpected} mismatched={mismatched}",
+        file=sys.stderr,
+    )
+    for name in sorted(set(expected) & set(actual)):
+        print(f"  {name}: expected={expected[name]} actual={actual[name]}", file=sys.stderr)
+    raise SystemExit(1)
+
+with open(meta_path, "w", encoding="utf-8", newline="\n") as handle:
+    for name in sorted(expected):
+        handle.write(f"toolchain_requirement={name}|{expected[name]}|{actual[name]}\n")
+PY
+if ! "$PYTHON_BIN" "$TMP_WORK/toolchain_compare.py" "$TMP_WORK/toolchain-reqs.txt" "$TMP_WORK/toolchain-installed.txt" "$TMP_WORK/toolchain-reqs-meta.txt" > "$TMP_WORK/toolchain-check.txt" 2>&1; then
+    cat "$TMP_WORK/toolchain-check.txt" >&2
+    die "build toolchain does not match upstream/nanobot.lock [toolchain]"
+fi
+TOOLCHAIN_PACKAGES=$(tr '\n' ' ' < "$TMP_WORK/toolchain-installed.txt" | sed 's/ $//')
+log "toolchain: python=$TOOLCHAIN_PYTHON (verified) uv=$TOOLCHAIN_UV (verified) packages=$TOOLCHAIN_PACKAGES"
 
 SERIES_PATH="$REPO_ROOT/$PATCH_SERIES"
 [ -f "$SERIES_PATH" ] || die "patch series not found: $SERIES_PATH"
@@ -337,19 +487,14 @@ else
     die "failed to rewrite the temporary pyproject.toml version"
 fi
 
-UV_BIN=$(command -v uv || true)
-if [ -z "$UV_BIN" ] && [ -x "${HOME:-}/.local/bin/uv" ]; then
-    UV_BIN="${HOME}/.local/bin/uv"
-fi
-[ -n "$UV_BIN" ] || die "uv is required to build the wheel (https://docs.astral.sh/uv/)"
-UV_VERSION=$("$UV_BIN" --version 2>&1 | head -n 1)
+UV_VERSION=$UV_VERSION_STRING
 WHEEL_OUT="$BUILD_ROOT/wheel-out"
 rm -rf "$WHEEL_OUT"
 mkdir -p "$WHEEL_OUT"
 UV_LOG="$BUILD_ROOT/logs/uv-build-$STAMP.log"
-BUILD_COMMAND="NANOBOT_SKIP_WEBUI_BUILD=1 uv build --wheel --python $BUILD_PYTHON --out-dir $WHEEL_OUT $CHECKOUT"
+BUILD_COMMAND="NANOBOT_SKIP_WEBUI_BUILD=1 uv build --wheel --no-build-isolation --python $TOOLCHAIN_PYTHON --out-dir $WHEEL_OUT $CHECKOUT"
 log "building wheel: $BUILD_COMMAND"
-if NANOBOT_SKIP_WEBUI_BUILD=1 "$UV_BIN" build --wheel --python "$BUILD_PYTHON" --out-dir "$WHEEL_OUT" "$CHECKOUT" > "$UV_LOG" 2>&1; then
+if NANOBOT_SKIP_WEBUI_BUILD=1 "$UV_BIN" build --wheel --no-build-isolation --python "$TOOLCHAIN_PY" --out-dir "$WHEEL_OUT" "$CHECKOUT" > "$UV_LOG" 2>&1; then
     UV_RC=0
 else
     UV_RC=$?
@@ -455,7 +600,11 @@ META="$TMP_WORK/meta.txt"
     printf 'patch_series=%s\n' "$PATCH_SERIES"
     printf 'patch_directory=%s\n' "$PATCH_DIRECTORY"
     printf 'uv_version=%s\n' "$UV_VERSION"
-    printf 'build_python=%s\n' "$BUILD_PYTHON"
+    printf 'toolchain_python_locked=%s\n' "$TOOLCHAIN_PYTHON"
+    printf 'toolchain_python_actual=%s\n' "$TOOLCHAIN_PYTHON_ACTUAL"
+    printf 'toolchain_uv_locked=%s\n' "$TOOLCHAIN_UV"
+    printf 'toolchain_uv_actual=%s\n' "$UV_VERSION_ACTUAL"
+    printf 'toolchain_uv_version_string=%s\n' "$UV_VERSION_STRING"
     printf 'build_command=%s\n' "$BUILD_COMMAND"
     printf 'build_log=%s\n' "$LOG"
     printf 'fetch_log=%s\n' "$FETCH_LOG"
@@ -465,6 +614,7 @@ META="$TMP_WORK/meta.txt"
     printf 'repo_dist_wheel=%s\n' "$REPO_DIST_WHEEL"
 } >> "$META"
 cat "$PATCHES_META" >> "$META"
+cat "$TMP_WORK/toolchain-reqs-meta.txt" >> "$META"
 
 "$PYTHON_BIN" - "$META" "$MANIFEST_PATH" <<'PY'
 import json
@@ -473,6 +623,7 @@ import sys
 meta_path, manifest_path = sys.argv[1], sys.argv[2]
 meta = {}
 patches = []
+toolchain_requirements = {}
 with open(meta_path, encoding="utf-8") as handle:
     for raw in handle:
         line = raw.rstrip("\n")
@@ -489,6 +640,9 @@ with open(meta_path, encoding="utf-8") as handle:
                 "apply_check_exit": int(check_rc),
                 "apply_exit": int(apply_rc),
             })
+        elif key == "toolchain_requirement":
+            name, locked, actual = value.split("|")
+            toolchain_requirements[name] = {"locked": locked, "actual": actual}
         else:
             meta[key] = value
 
@@ -507,9 +661,23 @@ manifest = {
         "local_version": meta["local_version"],
         "wheel_filename": meta["wheel_filename"],
         "uv_version": meta["uv_version"],
-        "python": meta["build_python"],
+        "python": meta["toolchain_python_actual"],
         "env": {"NANOBOT_SKIP_WEBUI_BUILD": "1"},
         "command": meta["build_command"],
+        "no_build_isolation": True,
+    },
+    "toolchain": {
+        "lock": "upstream/nanobot.lock#toolchain",
+        "python": {
+            "locked": meta["toolchain_python_locked"],
+            "actual": meta["toolchain_python_actual"],
+        },
+        "uv": {
+            "locked": meta["toolchain_uv_locked"],
+            "actual": meta["toolchain_uv_actual"],
+            "version_string": meta["toolchain_uv_version_string"],
+        },
+        "requirements": toolchain_requirements,
     },
     "checkout": {"path": meta["checkout_path"], "head": meta["checkout_head"]},
     "patches": patches,

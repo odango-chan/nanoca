@@ -21,6 +21,16 @@ THIRD_PARTY_NOTICES.md text eol=lf
 # POSIX scripts must stay LF so they run in WSL/Linux and via `sh` on Windows.
 *.sh text eol=lf
 
+# Machine-readable evidence and CI workflows are compared and hashed across
+# platforms; keep them LF so a recorded SHA-256 matches a fresh checkout.
+# Legacy patch-builder logs are UTF-16LE and intentionally not covered here.
+*.json text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf
+docs/verification/windows/** text eol=lf
+docs/verification/linux/** text eol=lf
+docs/verification/ci/** text eol=lf
+
 # Windows PowerShell scripts use CRLF on checkout.
 *.ps1 text eol=crlf
 

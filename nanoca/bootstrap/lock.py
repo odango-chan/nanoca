@@ -6,6 +6,8 @@ The lock is the single authority for:
 * the selected integration mode (public extension / local shim / minimal patch);
 * the ordered minimal patch set and each patch's SHA-256;
 * the unique local version used for the patched upstream wheel;
+* the exact build/verification toolchain (Python, uv, Hatchling, the pinned
+  build environment and the verification tools);
 * the retained upstream license files and their hashes.
 
 TOML is used because it is parsed by the Python 3.11+ standard library
@@ -15,6 +17,7 @@ TOML is used because it is parsed by the Python 3.11+ standard library
 from __future__ import annotations
 
 import hashlib
+import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,6 +25,8 @@ from typing import Any
 
 SCHEMA = "nanoca.upstream-lock/v1"
 LOCK_RELATIVE_PATH = Path("upstream") / "nanobot.lock"
+_EXACT_VERSION_RE = re.compile(r"^\d+(?:\.\d+)+$")
+_REQUIRED_BUILD_REQUIREMENTS = ("hatchling", "filelock", "loguru")
 
 
 @dataclass(frozen=True)
@@ -31,6 +36,24 @@ class PatchRecord:
     file: str
     sha256: str
     description: str = ""
+
+
+@dataclass(frozen=True)
+class ToolchainLock:
+    """Exact build/verification toolchain pinned in ``[toolchain]``."""
+
+    python: str
+    uv: str
+    pytest: str
+    pytest_asyncio: str
+    lark_oapi: str
+    build: dict[str, str]
+    build_windows: dict[str, str]
+
+    @property
+    def build_requirements(self) -> dict[str, str]:
+        """All exact packages installed into the wheel build environment."""
+        return {**self.build, **self.build_windows}
 
 
 @dataclass(frozen=True)
@@ -51,6 +74,7 @@ class UpstreamLock:
     patches: tuple[PatchRecord, ...]
     local_version: str
     wheel_filename: str
+    toolchain: ToolchainLock
     license_files: tuple[str, ...]
     license_sha256: dict[str, str]
     upstream_readme: str
@@ -124,6 +148,49 @@ def _string_list(table: dict[str, Any], key: str, where: str) -> tuple[str, ...]
     return tuple(value)
 
 
+def _exact_version(table: dict[str, Any], key: str, where: str) -> str:
+    value = _string(table, key, where)
+    if not _EXACT_VERSION_RE.fullmatch(value):
+        raise ValueError(f"upstream lock [{where}].{key} must be an exact version, got {value!r}")
+    return value
+
+
+def _version_map(table: dict[str, Any], where: str, *, nested: tuple[str, ...] = ()) -> dict[str, str]:
+    versions: dict[str, str] = {}
+    for key, value in table.items():
+        if key in nested:
+            continue
+        if not isinstance(value, str) or not _EXACT_VERSION_RE.fullmatch(value):
+            raise ValueError(f"upstream lock [{where}].{key} must be an exact version, got {value!r}")
+        versions[key] = value
+    return versions
+
+
+def _load_toolchain(data: dict[str, Any]) -> ToolchainLock:
+    toolchain = _table(data, "toolchain")
+    build_table = _table(toolchain, "build")
+    build = _version_map(build_table, "toolchain.build", nested=("windows",))
+    for name in _REQUIRED_BUILD_REQUIREMENTS:
+        if name not in build:
+            raise ValueError(f"upstream lock is missing build requirement [{name}] in [toolchain.build]")
+    raw_windows = build_table.get("windows")
+    if raw_windows is None:
+        build_windows: dict[str, str] = {}
+    elif isinstance(raw_windows, dict):
+        build_windows = _version_map(raw_windows, "toolchain.build.windows")
+    else:
+        raise ValueError("upstream lock [toolchain.build.windows] must be a table")
+    return ToolchainLock(
+        python=_exact_version(toolchain, "python", "toolchain"),
+        uv=_exact_version(toolchain, "uv", "toolchain"),
+        pytest=_exact_version(toolchain, "pytest", "toolchain"),
+        pytest_asyncio=_exact_version(toolchain, "pytest-asyncio", "toolchain"),
+        lark_oapi=_exact_version(toolchain, "lark-oapi", "toolchain"),
+        build=build,
+        build_windows=build_windows,
+    )
+
+
 def load_lock(path: Path | None = None) -> UpstreamLock:
     """Load and structurally validate the upstream lock."""
     lock_path = path or default_lock_path()
@@ -134,6 +201,7 @@ def load_lock(path: Path | None = None) -> UpstreamLock:
     build = _table(data, "build")
     license_table = _table(data, "license")
     provenance = _table(data, "provenance")
+    toolchain = _load_toolchain(data)
 
     raw_entries = patches_table.get("entries")
     if not isinstance(raw_entries, list):
@@ -171,6 +239,7 @@ def load_lock(path: Path | None = None) -> UpstreamLock:
         patches=tuple(patches),
         local_version=_string(build, "local_version", "build"),
         wheel_filename=_string(build, "wheel", "build"),
+        toolchain=toolchain,
         license_files=_string_list(license_table, "files", "license"),
         license_sha256=dict(raw_license_sha),
         upstream_readme=_string(provenance, "upstream_readme", "provenance"),

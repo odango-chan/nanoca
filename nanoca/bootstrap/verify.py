@@ -133,6 +133,35 @@ def _check_lock(lock: UpstreamLock) -> list[Check]:
     return checks
 
 
+def _check_toolchain(lock: UpstreamLock) -> list[Check]:
+    toolchain = lock.toolchain
+    build = toolchain.build
+    required_build = ("hatchling", "filelock", "loguru")
+    ok = bool(
+        toolchain.python
+        and toolchain.uv
+        and toolchain.pytest
+        and toolchain.pytest_asyncio
+        and toolchain.lark_oapi
+        and all(name in build for name in required_build)
+    )
+    return [
+        Check(
+            "lock.toolchain",
+            PASS if ok else FAIL,
+            (
+                f"python={toolchain.python} uv={toolchain.uv} "
+                f"hatchling={build.get('hatchling')} filelock={build.get('filelock')} "
+                f"loguru={build.get('loguru')} build_packages={sorted(build)} "
+                f"windows_only={sorted(toolchain.build_windows)} "
+                f"pytest={toolchain.pytest} pytest-asyncio={toolchain.pytest_asyncio} "
+                f"lark-oapi={toolchain.lark_oapi}"
+            ),
+            ["upstream/nanobot.lock#toolchain"],
+        )
+    ]
+
+
 def _check_patches(root: Path, lock: UpstreamLock) -> list[Check]:
     checks: list[Check] = []
     series_path = lock.series_path(root)
@@ -356,6 +385,7 @@ def verify_pin(root: Path | None = None) -> dict[str, Any]:
 
     lock = load_lock(lock_path)
     checks.extend(_check_lock(lock))
+    checks.extend(_check_toolchain(lock))
     checks.extend(_check_patches(repo, lock))
     checks.extend(_check_retained(repo, lock))
     checks.extend(_check_no_vendored_upstream(repo))

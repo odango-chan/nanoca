@@ -12,6 +12,10 @@
     the wheel filename and METADATA version, copies the wheel to <build-root>/dist,
     and writes a build manifest and raw logs under <build-root>.
 
+    The build Python, uv, Hatchling and the rest of the build environment are
+    taken from [toolchain] in upstream/nanobot.lock and verified before building;
+    NANOCA_BUILD_PYTHON, if set, must equal [toolchain].python.
+
 .PARAMETER LockPath
     Path to upstream/nanobot.lock. Defaults to NANOCA_LOCK or <repo>/upstream/nanobot.lock.
 
@@ -57,6 +61,8 @@ $logDir = Join-Path $BuildRoot 'logs'
 $manifestDir = Join-Path $BuildRoot 'manifest'
 $distDir = Join-Path $BuildRoot 'dist'
 New-Item -ItemType Directory -Force -Path $logDir, $manifestDir, $distDir | Out-Null
+if (-not $env:UV_CACHE_DIR) { $env:UV_CACHE_DIR = Join-Path $BuildRoot 'uv-cache' }
+New-Item -ItemType Directory -Force -Path $env:UV_CACHE_DIR | Out-Null
 
 $stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')
 $builtAt = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
@@ -112,7 +118,6 @@ function Get-Sha256 {
 $python = Resolve-Python -Explicit $Python
 $gitExe = (Get-Command git -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 if (-not $gitExe) { Stop-WithError 'git is required.' }
-$buildPython = if ($env:NANOCA_BUILD_PYTHON) { $env:NANOCA_BUILD_PYTHON } else { '3.12' }
 $copyRepo = [bool]$CopyToRepoDist
 if ($env:NANOCA_COPY_WHEEL_TO_REPO -eq '1') { $copyRepo = $true }
 
@@ -121,6 +126,7 @@ New-Item -ItemType Directory -Force -Path $tmpWork | Out-Null
 $orderFile = Join-Path $tmpWork 'order.txt'
 $entriesFile = Join-Path $tmpWork 'entries.txt'
 $lockMetaFile = Join-Path $tmpWork 'lockmeta.txt'
+$toolchainReqsFile = Join-Path $tmpWork 'toolchain-reqs.txt'
 
 Write-Log ("build-upstream-wheel: lock=" + $LockPath)
 Write-Log ("build-upstream-wheel: build_root=" + $BuildRoot)
@@ -129,13 +135,36 @@ $lockCode = @'
 import sys
 import tomllib
 
-lock_path, order_path, entries_path, meta_path = sys.argv[1:5]
+lock_path, order_path, entries_path, meta_path, reqs_path = sys.argv[1:6]
 with open(lock_path, "rb") as handle:
     lock = tomllib.load(handle)
 upstream = lock["upstream"]
 integration = lock["integration"]
 patches = lock["patches"]
 build = lock["build"]
+toolchain = lock.get("toolchain")
+if not isinstance(toolchain, dict):
+    raise SystemExit("upstream lock is missing [toolchain]")
+try:
+    toolchain_python = toolchain["python"]
+    toolchain_uv = toolchain["uv"]
+    build_table = toolchain["build"]
+except KeyError as exc:
+    raise SystemExit(f"upstream lock [toolchain] is missing required field {exc}") from exc
+if not isinstance(toolchain_python, str) or not isinstance(toolchain_uv, str):
+    raise SystemExit("upstream lock [toolchain].python and [toolchain].uv must be strings")
+if not isinstance(build_table, dict):
+    raise SystemExit("upstream lock [toolchain.build] must be a table")
+build_reqs = {name: version for name, version in build_table.items() if isinstance(version, str)}
+windows_table = build_table.get("windows")
+if sys.platform.startswith("win") and isinstance(windows_table, dict):
+    build_reqs.update({name: version for name, version in windows_table.items() if isinstance(version, str)})
+for required_name in ("hatchling", "filelock", "loguru"):
+    if required_name not in build_reqs:
+        raise SystemExit(f"upstream lock [toolchain.build] is missing required build requirement {required_name}")
+with open(reqs_path, "w", encoding="utf-8", newline="\n") as handle:
+    for name in sorted(build_reqs):
+        handle.write(f"{name}=={build_reqs[name]}\n")
 
 with open(order_path, "w", encoding="utf-8", newline="\n") as handle:
     for name in patches["order"]:
@@ -155,11 +184,13 @@ with open(meta_path, "w", encoding="utf-8", newline="\n") as handle:
     handle.write("patch_directory=" + patches["directory"] + "\n")
     handle.write("local_version=" + build["local_version"] + "\n")
     handle.write("wheel_filename=" + build["wheel"] + "\n")
+    handle.write("toolchain_python=" + toolchain_python + "\n")
+    handle.write("toolchain_uv=" + toolchain_uv + "\n")
 '@
 
 $lockCodeFile = Join-Path $tmpWork 'lock_code.py'
 [System.IO.File]::WriteAllText($lockCodeFile, $lockCode, (New-Object System.Text.UTF8Encoding($false)))
-$lockResult = Invoke-Captured -FilePath $python -Arguments @($lockCodeFile, $LockPath, $orderFile, $entriesFile, $lockMetaFile) -LogFile $logPath
+$lockResult = Invoke-Captured -FilePath $python -Arguments @($lockCodeFile, $LockPath, $orderFile, $entriesFile, $lockMetaFile, $toolchainReqsFile) -LogFile $logPath
 if ($lockResult.ExitCode -ne 0) { Stop-WithError ("failed to parse upstream lock: " + $LockPath) }
 
 $lockMeta = @{}
@@ -180,8 +211,10 @@ $patchSeries = $lockMeta['patch_series']
 $patchDirectory = $lockMeta['patch_directory']
 $localVersion = $lockMeta['local_version']
 $wheelFilename = $lockMeta['wheel_filename']
+$toolchainPython = $lockMeta['toolchain_python']
+$toolchainUv = $lockMeta['toolchain_uv']
 
-foreach ($required in @('repository', 'tag', 'commit', 'distribution', 'upstream_version', 'local_version', 'wheel_filename', 'patch_series', 'patch_directory')) {
+foreach ($required in @('repository', 'tag', 'commit', 'distribution', 'upstream_version', 'local_version', 'wheel_filename', 'patch_series', 'patch_directory', 'toolchain_python', 'toolchain_uv')) {
     if (-not $lockMeta[$required]) { Stop-WithError ("upstream lock is missing a required field (" + $required + ")") }
 }
 if ($commit -notmatch '^[0-9a-f]{40}$') {
@@ -193,6 +226,136 @@ if ($localVersion -eq $upstreamVersion) {
 
 Write-Log ("build-upstream-wheel: upstream=" + $repository + " tag=" + $tag + " commit=" + $commit + " version=" + $upstreamVersion)
 Write-Log ("build-upstream-wheel: local_version=" + $localVersion + " wheel=" + $wheelFilename)
+
+# ---- exact build toolchain (fail closed on any mismatch) -----------------
+if ($env:NANOCA_BUILD_PYTHON -and $env:NANOCA_BUILD_PYTHON -ne $toolchainPython) {
+    Stop-WithError ("NANOCA_BUILD_PYTHON=" + $env:NANOCA_BUILD_PYTHON + " does not match lock [toolchain].python=" + $toolchainPython)
+}
+$uvExe = (Get-Command uv -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if (-not $uvExe -and $env:USERPROFILE) {
+    $uvCandidate = Join-Path $env:USERPROFILE '.local\bin\uv.exe'
+    if (Test-Path -LiteralPath $uvCandidate -PathType Leaf) { $uvExe = $uvCandidate }
+}
+if (-not $uvExe) { Stop-WithError 'uv is required to build the wheel (https://docs.astral.sh/uv/).' }
+$uvVersionString = (& $uvExe --version 2>&1 | Select-Object -First 1)
+$uvVersionString = ($uvVersionString | Out-String).Trim()
+if ($uvVersionString -notmatch '^uv\s+(\S+)') {
+    Stop-WithError ("could not parse uv version output: " + $uvVersionString)
+}
+$uvVersionActual = $Matches[1]
+if ($uvVersionActual -ne $toolchainUv) {
+    Stop-WithError ("uv version mismatch: lock=" + $toolchainUv + " actual=" + $uvVersionActual + " (" + $uvVersionString + "); install uv " + $toolchainUv)
+}
+
+$toolchainVenv = Join-Path $BuildRoot 'toolchain-venv'
+$toolchainVenvLog = Join-Path $logDir ("toolchain-venv-" + $stamp + ".log")
+$toolchainInstallLog = Join-Path $logDir ("toolchain-install-" + $stamp + ".log")
+$venvResult = Invoke-Captured -FilePath $uvExe -Arguments @('venv', '--python', $toolchainPython, '--clear', $toolchainVenv) -LogFile $toolchainVenvLog
+if ($venvResult.ExitCode -ne 0) {
+    $venvResult.Lines | Select-Object -Last 40 | ForEach-Object { [Console]::Error.WriteLine($_) }
+    Stop-WithError ("failed to create locked toolchain venv (python=" + $toolchainPython + ")")
+}
+if (Test-Path -LiteralPath (Join-Path $toolchainVenv 'Scripts')) {
+    $toolchainPythonExe = Join-Path $toolchainVenv 'Scripts\python.exe'
+} else {
+    $toolchainPythonExe = Join-Path $toolchainVenv 'bin/python'
+}
+if (-not (Test-Path -LiteralPath $toolchainPythonExe -PathType Leaf)) {
+    Stop-WithError ("locked toolchain python not found at " + $toolchainPythonExe)
+}
+$toolchainPythonActual = (& $toolchainPythonExe -c 'import platform; print(platform.python_version())' 2>$null | Select-Object -First 1)
+$toolchainPythonActual = ($toolchainPythonActual | Out-String).Trim()
+if ($toolchainPythonActual -ne $toolchainPython) {
+    Stop-WithError ("Python version mismatch: lock=" + $toolchainPython + " actual=" + $toolchainPythonActual)
+}
+$installResult = Invoke-Captured -FilePath $uvExe -Arguments @('pip', 'install', '--python', $toolchainPythonExe, '-r', $toolchainReqsFile) -LogFile $toolchainInstallLog
+if ($installResult.ExitCode -ne 0) {
+    $installResult.Lines | Select-Object -Last 40 | ForEach-Object { [Console]::Error.WriteLine($_) }
+    Stop-WithError 'failed to install locked build toolchain'
+}
+$toolchainInstalledFile = Join-Path $tmpWork 'toolchain-installed.txt'
+$toolchainReqsMetaFile = Join-Path $tmpWork 'toolchain-reqs-meta.txt'
+$toolchainCheckOut = Join-Path $tmpWork 'toolchain-check.txt'
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$toolchainDumpCode = @'
+import importlib.metadata as metadata
+
+
+def normalize(name: str) -> str:
+    return name.strip().lower().replace("_", "-")
+
+
+rows = []
+for dist in metadata.distributions():
+    name = dist.metadata.get("Name")
+    if name:
+        rows.append((normalize(name), dist.version))
+for name, version in sorted(rows):
+    print(f"{name}={version}")
+'@
+$toolchainDumpCodeFile = Join-Path $tmpWork 'toolchain_dump.py'
+[System.IO.File]::WriteAllText($toolchainDumpCodeFile, $toolchainDumpCode, $utf8NoBom)
+$toolchainDumpLog = Join-Path $logDir ("toolchain-dump-" + $stamp + ".log")
+$toolchainDumpResult = Invoke-Captured -FilePath $toolchainPythonExe -Arguments @($toolchainDumpCodeFile) -LogFile $toolchainDumpLog
+if ($toolchainDumpResult.ExitCode -ne 0) {
+    $toolchainDumpResult.Lines | ForEach-Object { [Console]::Error.WriteLine($_) }
+    Stop-WithError 'failed to inspect locked build toolchain'
+}
+$installedLines = @($toolchainDumpResult.Lines | Where-Object { $_ -match '^[A-Za-z0-9._-]+=\S+$' })
+[System.IO.File]::WriteAllText($toolchainInstalledFile, (($installedLines -join "`n") + "`n"), $utf8NoBom)
+$toolchainCompareCode = @'
+import sys
+
+reqs_path, installed_path, meta_path = sys.argv[1:4]
+
+
+def normalize(name: str) -> str:
+    return name.strip().lower().replace("_", "-")
+
+
+def demands(path: str, separator: str) -> dict[str, str]:
+    result: dict[str, str] = {}
+    with open(path, encoding="utf-8") as handle:
+        for raw in handle:
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            name, version = line.split(separator, 1)
+            result[normalize(name)] = version.strip()
+    return result
+
+
+expected = demands(reqs_path, "==")
+actual = demands(installed_path, "=")
+
+if actual != expected:
+    missing = sorted(set(expected) - set(actual))
+    unexpected = sorted(set(actual) - set(expected))
+    mismatched = sorted(
+        name for name in set(expected) & set(actual) if expected[name] != actual[name]
+    )
+    print(
+        f"toolchain mismatch: missing={missing} unexpected={unexpected} mismatched={mismatched}",
+        file=sys.stderr,
+    )
+    for name in sorted(set(expected) & set(actual)):
+        print(f"  {name}: expected={expected[name]} actual={actual[name]}", file=sys.stderr)
+    raise SystemExit(1)
+
+with open(meta_path, "w", encoding="utf-8", newline="\n") as handle:
+    for name in sorted(expected):
+        handle.write(f"toolchain_requirement={name}|{expected[name]}|{actual[name]}\n")
+'@
+$toolchainCompareCodeFile = Join-Path $tmpWork 'toolchain_compare.py'
+[System.IO.File]::WriteAllText($toolchainCompareCodeFile, $toolchainCompareCode, $utf8NoBom)
+$toolchainCheckResult = Invoke-Captured -FilePath $python -Arguments @($toolchainCompareCodeFile, $toolchainReqsFile, $toolchainInstalledFile, $toolchainReqsMetaFile) -LogFile $toolchainCheckOut
+if ($toolchainCheckResult.ExitCode -ne 0) {
+    $toolchainCheckResult.Lines | ForEach-Object { [Console]::Error.WriteLine($_) }
+    Stop-WithError 'build toolchain does not match upstream/nanobot.lock [toolchain]'
+}
+$toolchainPackageLines = @(Get-Content -LiteralPath $toolchainInstalledFile | Where-Object { $_ })
+$toolchainPackages = ($toolchainPackageLines -join ', ')
+Write-Log ("toolchain: python=" + $toolchainPython + " (verified) uv=" + $toolchainUv + " (verified) packages=" + $toolchainPackages)
 
 # The series file and lock [patches].order / [[patches.entries]] must agree.
 $seriesPath = Join-Path $repoRoot $patchSeries
@@ -330,24 +493,17 @@ if ($versionResult.ExitCode -ne 0) {
 }
 Write-Log ("pyproject " + (($versionResult.Lines | Where-Object { $_ }) -join ' '))
 
-$uvExe = (Get-Command uv -ErrorAction SilentlyContinue | Select-Object -First 1).Source
-if (-not $uvExe -and $env:USERPROFILE) {
-    $uvCandidate = Join-Path $env:USERPROFILE '.local\bin\uv.exe'
-    if (Test-Path -LiteralPath $uvCandidate -PathType Leaf) { $uvExe = $uvCandidate }
-}
-if (-not $uvExe) { Stop-WithError 'uv is required to build the wheel (https://docs.astral.sh/uv/).' }
-$uvVersion = (& $uvExe --version 2>&1 | Select-Object -First 1)
-$uvVersion = ($uvVersion | Out-String).Trim()
+$uvVersion = $uvVersionString
 $wheelOut = Join-Path $BuildRoot 'wheel-out'
 if (Test-Path -LiteralPath $wheelOut) { Remove-Item -LiteralPath $wheelOut -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $wheelOut | Out-Null
 $uvLog = Join-Path $logDir ("uv-build-" + $stamp + ".log")
-$buildCommand = "NANOBOT_SKIP_WEBUI_BUILD=1 uv build --wheel --python $buildPython --out-dir $wheelOut $checkout"
+$buildCommand = "NANOBOT_SKIP_WEBUI_BUILD=1 uv build --wheel --no-build-isolation --python $toolchainPython --out-dir $wheelOut $checkout"
 Write-Log ("building wheel: " + $buildCommand)
 
 $previousSkip = $env:NANOBOT_SKIP_WEBUI_BUILD
 $env:NANOBOT_SKIP_WEBUI_BUILD = '1'
-$uvResult = Invoke-Captured -FilePath $uvExe -Arguments @('build', '--wheel', '--python', $buildPython, '--out-dir', $wheelOut, $checkout) -LogFile $uvLog
+$uvResult = Invoke-Captured -FilePath $uvExe -Arguments @('build', '--wheel', '--no-build-isolation', '--python', $toolchainPythonExe, '--out-dir', $wheelOut, $checkout) -LogFile $uvLog
 if ($null -ne $previousSkip) {
     $env:NANOBOT_SKIP_WEBUI_BUILD = $previousSkip
 } else {
@@ -456,7 +612,11 @@ $metaLines = @(
     "patch_series=$patchSeries",
     "patch_directory=$patchDirectory",
     "uv_version=$uvVersion",
-    "build_python=$buildPython",
+    "toolchain_python_locked=$toolchainPython",
+    "toolchain_python_actual=$toolchainPythonActual",
+    "toolchain_uv_locked=$toolchainUv",
+    "toolchain_uv_actual=$uvVersionActual",
+    "toolchain_uv_version_string=$uvVersionString",
     "build_command=$buildCommand",
     "build_log=$logPath",
     "fetch_log=$fetchLog",
@@ -466,6 +626,7 @@ $metaLines = @(
     "repo_dist_wheel=$repoDistWheel"
 )
 $metaLines += $patchMeta
+$metaLines += @(Get-Content -LiteralPath $toolchainReqsMetaFile | Where-Object { $_ })
 $metaFile = Join-Path $tmpWork 'meta.txt'
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($metaFile, (($metaLines -join "`n") + "`n"), $utf8NoBom)
@@ -477,6 +638,7 @@ import sys
 meta_path, manifest_path = sys.argv[1], sys.argv[2]
 meta = {}
 patches = []
+toolchain_requirements = {}
 with open(meta_path, encoding="utf-8") as handle:
     for raw in handle:
         line = raw.rstrip("\n")
@@ -493,6 +655,9 @@ with open(meta_path, encoding="utf-8") as handle:
                 "apply_check_exit": int(check_rc),
                 "apply_exit": int(apply_rc),
             })
+        elif key == "toolchain_requirement":
+            name, locked, actual = value.split("|")
+            toolchain_requirements[name] = {"locked": locked, "actual": actual}
         else:
             meta[key] = value
 
@@ -511,9 +676,23 @@ manifest = {
         "local_version": meta["local_version"],
         "wheel_filename": meta["wheel_filename"],
         "uv_version": meta["uv_version"],
-        "python": meta["build_python"],
+        "python": meta["toolchain_python_actual"],
         "env": {"NANOBOT_SKIP_WEBUI_BUILD": "1"},
         "command": meta["build_command"],
+        "no_build_isolation": True,
+    },
+    "toolchain": {
+        "lock": "upstream/nanobot.lock#toolchain",
+        "python": {
+            "locked": meta["toolchain_python_locked"],
+            "actual": meta["toolchain_python_actual"],
+        },
+        "uv": {
+            "locked": meta["toolchain_uv_locked"],
+            "actual": meta["toolchain_uv_actual"],
+            "version_string": meta["toolchain_uv_version_string"],
+        },
+        "requirements": toolchain_requirements,
     },
     "checkout": {"path": meta["checkout_path"], "head": meta["checkout_head"]},
     "patches": patches,

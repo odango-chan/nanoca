@@ -40,6 +40,33 @@ description = "Generic documentation for out-of-tree channel packages using entr
 local_version = "0.5.0+nanoca.1"
 wheel = "nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl"
 
+# Exact build/verification toolchain. Everything below is a required exact
+# version (never a range); the build scripts fail closed on any mismatch.
+[toolchain]
+python = "3.12.13"
+uv = "0.13.10"
+pytest = "9.2.0"
+pytest-asyncio = "1.5.0"
+lark-oapi = "1.9.0"
+
+# Exact build environment installed into <build-root>/toolchain-venv and used
+# with `uv build --no-build-isolation`; includes Hatchling's transitive
+# dependencies so the wheel build environment is fully determined.
+[toolchain.build]
+hatchling = "1.33.0"
+filelock = "4.6.0"
+loguru = "0.8.0"
+packaging = "26.4"
+pathspec = "1.1.1"
+pluggy = "1.7.0"
+tomlkit = "0.15.3"
+trove-classifiers = "2026.9.21.13"
+
+# loguru's Windows-only dependencies (not installed on POSIX).
+[toolchain.build.windows]
+colorama = "0.4.6"
+win32-setctime = "1.2.1"
+
 [license]
 files = [
     "LICENSE",
