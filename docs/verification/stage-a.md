@@ -122,9 +122,10 @@ Additional manual checks executed during the task (raw evidence in
 | Build source handling | fresh checkout of the pinned commit created under the external build root; patches applied there; `pyproject.toml` version rewritten to the lock's local version in that temporary checkout only; `NANOBOT_SKIP_WEBUI_BUILD=1`; repository never contains upstream source |
 
 Build determinism observation (honest record): the Windows wheel SHA-256 was reproduced
-byte-identically by three independent builds (patch-builder final build, Lead verification
-gate build, clean-venv smoke artifact): `746a9c2f…`. Linux wheel hashes differed between
-runs (`37f68c86…` for patch-builder's `build-sh`, `b529aedc…` for the Lead gate build).
+byte-identically by two independent builds (patch-builder's final build and the Lead
+verification gate build), and that same artifact was used for the clean-venv smoke:
+`746a9c2f…`. Linux wheel hashes differed between runs (`37f68c86…` for patch-builder's
+`build-sh`, `b529aedc…` for the Lead gate build).
 The wheel is pure-Python (`py3-none-any`); each build verified `METADATA`
 `Version=0.5.0+nanoca.1` and the same patched modules and patch hashes. The recorded
 SHA-256 is the artifact actually exercised by that verification run; source provenance is
