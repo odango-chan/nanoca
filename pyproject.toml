@@ -14,7 +14,7 @@ license-files = [
     "THIRD_PARTY_NOTICES.md",
 ]
 dependencies = [
-    "nanobot-ai==0.5.0+nanoca.1",
+    "nanobot-ai==0.5.0+nanoca.2",
 ]
 
 [project.optional-dependencies]
@@ -37,6 +37,7 @@ include = [
     "/nanoca",
     "/patches",
     "/scripts",
+    "/tools",
     "/tests",
     "/upstream",
     "/docs",

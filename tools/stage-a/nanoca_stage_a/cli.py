@@ -18,7 +18,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .version import __version__
+_STAGE_A_ROOT = Path(__file__).resolve().parent.parent
+if str(_STAGE_A_ROOT) not in sys.path:
+    sys.path.insert(0, str(_STAGE_A_ROOT))
+
+from nanoca import __version__
 
 
 def _write_json(payload: dict[str, Any], path: Path | None) -> None:
@@ -55,7 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _cmd_verify_pin(args: argparse.Namespace) -> int:
-    from .bootstrap.verify import format_report, verify_pin
+    from nanoca_stage_a.verify import format_report, verify_pin
 
     report = verify_pin(args.repo_root)
     _write_json(report, args.json)
@@ -65,7 +69,7 @@ def _cmd_verify_pin(args: argparse.Namespace) -> int:
 
 def _cmd_probe(args: argparse.Namespace) -> int:
     try:
-        from .adapters.probe import run_probe
+        from nanoca_stage_a.probe import run_probe
     except ImportError as exc:  # pragma: no cover - only before probe module exists
         print(f"nanoca probe is unavailable: {exc}", file=sys.stderr)
         return 2

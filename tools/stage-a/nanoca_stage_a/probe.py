@@ -18,9 +18,9 @@ imports the pinned upstream source checkout; every static check reads the
 
 Runnable as::
 
-    python -m nanoca.adapters.probe --json report.json
+    python tools/stage-a/nanoca_stage_a/probe.py --json report.json
 
-Programmatic API (used by ``nanoca.cli`` and tests)::
+Programmatic API (used by ``nanoca_stage_a.cli`` and tests)::
 
     report = run_probe(label="baseline")
     write_report(report, Path("report.json"))
@@ -58,6 +58,10 @@ from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator
+
+_STAGE_A_ROOT = Path(__file__).resolve().parent.parent
+if str(_STAGE_A_ROOT) not in sys.path:
+    sys.path.insert(0, str(_STAGE_A_ROOT))
 
 PROBE_SCHEMA = "nanoca.integration_probe/v1"
 PROBE_SCHEMA_VERSION = 1
@@ -1151,7 +1155,7 @@ def _check_runtime_loading(fake: dict[str, Any], work_root: Path) -> tuple[str, 
 async def _check_shim_constructor_injection(timeout: float) -> tuple[str, dict[str, Any], str]:
     from nanobot.channels.base import BaseChannel
 
-    shim = importlib.import_module("nanoca.adapters.shim")
+    shim = importlib.import_module("nanoca_stage_a.shim")
     executor = shim.PassthroughShimExecutor()
     bus = shim.MessageBus()
     channel = shim.build_shim_channel(executor=executor, bus=bus)
@@ -1210,7 +1214,7 @@ async def _check_shim_constructor_injection(timeout: float) -> tuple[str, dict[s
 async def _check_shim_manager_lifecycle(work_root: Path, timeout: float) -> tuple[str, dict[str, Any], str]:
     from nanobot.bus.events import OutboundMessage
 
-    shim = importlib.import_module("nanoca.adapters.shim")
+    shim = importlib.import_module("nanoca_stage_a.shim")
     work = work_root / "shim-lifecycle"
     work.mkdir(parents=True, exist_ok=True)
     config_path = work / "config.json"
@@ -1303,7 +1307,7 @@ async def _check_shim_manager_lifecycle(work_root: Path, timeout: float) -> tupl
 
 
 def _check_shim_discoverability(work_root: Path) -> tuple[str, dict[str, Any], str]:
-    shim = importlib.import_module("nanoca.adapters.shim")
+    shim = importlib.import_module("nanoca_stage_a.shim")
     name = shim.SHIM_CHANNEL_NAME
     in_registry = shim.shim_channel_discovered()
     work = work_root / "shim-discoverability"
@@ -1712,7 +1716,7 @@ def format_summary(report: dict[str, Any]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m nanoca.adapters.probe",
+        prog="python tools/stage-a/nanoca_stage_a/probe.py",
         description=(
             "Probe the installed nanobot-ai distribution for out-of-tree channel extension points "
             "(public extension vs local shim vs upstream patch)."

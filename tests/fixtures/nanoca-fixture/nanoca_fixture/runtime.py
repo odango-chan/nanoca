@@ -12,14 +12,14 @@ import inspect
 from collections.abc import Mapping
 from typing import Any
 
-from nanoca.adapters.executor import ChannelEnvelope, ChannelExecutor
-from nanoca.adapters.upstream import (
+from tests.support.executor import ChannelEnvelope, ChannelExecutor
+from tests.support.upstream import (
     BaseChannel,
     ChannelRuntimeContext,
     MessageBus,
     OutboundMessage,
 )
-from nanoca.channels.fixture.config import FixtureConfig
+from nanoca_fixture.config import FixtureConfig
 
 
 class FixtureChannel(BaseChannel):

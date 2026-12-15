@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nanoca-fixture"
+version = "0.1.0"
+description = "Stage A-only external channel fixture used by NanoCA verification"
+requires-python = ">=3.11"
+dependencies = [
+    "nanobot-ai==0.5.0+nanoca.2",
+]
+
+[project.entry-points."nanobot.channels"]
+nanoca_fixture = "nanoca_fixture.plugin:PLUGIN"
+
+[tool.hatch.build.targets.wheel]
+packages = ["nanoca_fixture"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/nanoca_fixture",
+    "/pyproject.toml",
+]

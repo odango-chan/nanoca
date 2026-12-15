@@ -12,9 +12,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import cast
 
-from nanoca.adapters.executor import ChannelExecutor, PassthroughExecutor
-from nanoca.adapters.upstream import ChannelRuntimeContext
-from nanoca.channels.fixture.runtime import FixtureChannel
+from tests.support.executor import ChannelExecutor, PassthroughExecutor
+from tests.support.upstream import ChannelRuntimeContext
+from nanoca_fixture.runtime import FixtureChannel
 
 EXECUTOR_SERVICE = "executor"
 

@@ -4,10 +4,11 @@ This module exists to *measure* what a NanoCA-owned local shim can and cannot do
 with the **public** Nanobot v0.5.0 channel surface, without monkeypatching,
 without a fake ``nanobot.*`` package path, and without copying upstream source.
 
-It is deliberately not the production adapter.  NanoCA's real fixture channel,
-executor protocol and runtime wrapper live in ``nanoca.channels``,
-``nanoca.adapters.executor`` and ``nanoca.runtime``.  This module only supports
-the integration-path probe (``nanoca.adapters.probe``) and its tests.
+It is deliberately not the production adapter. The external fixture channel
+is a separate test distribution under ``tests/fixtures/nanoca-fixture``. This
+module is a Stage A engineering POC only; it is not part of the NanoCA product
+package. It supports the integration-path probe (``nanoca_stage_a.probe``) and
+its tests.
 
 What the shim proves (all through public API):
 

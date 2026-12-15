@@ -11,14 +11,13 @@ version = "0.5.0"
 mode = "minimal-patch"
 entry_point_group = "nanobot.channels"
 patch_series = "patches/nanobot/series"
-summary = "Minimal generic upstream extension points: external channel entry-point discovery plus a channel factory / ChannelRuntimeContext / runtime_services contract, with generic documentation. No Connection Agent or SBI semantics in upstream code."
+summary = "Minimal generic upstream extension points: external channel entry-point discovery plus a channel factory / ChannelRuntimeContext / runtime_services contract. No Connection Agent or SBI semantics in upstream code."
 
 [patches]
 directory = "patches/nanobot"
 order = [
     "0001-channel-entry-point-discovery.patch",
     "0002-channel-factory-runtime-context.patch",
-    "0003-channel-extension-docs.patch",
 ]
 
 [[patches.entries]]
@@ -31,14 +30,10 @@ file = "0002-channel-factory-runtime-context.patch"
 sha256 = "e795dcbd1cf07e3c3b74cdc51df895d5d899a47845bace14fa674ee0cf8c4378"
 description = "Add frozen ChannelRuntimeContext, ChannelPlugin.factory/load_channel_factory(), and ChannelManager(runtime_services=...) so plugins can build channels through a host-provided factory while keeping built-in/websocket behavior."
 
-[[patches.entries]]
-file = "0003-channel-extension-docs.patch"
-sha256 = "073d30a065d4cc3b969082172a68956645806e984f07a3f84a6ace76beb8ed96"
-description = "Generic documentation for out-of-tree channel packages using entry points and channel factories."
 
 [build]
-local_version = "0.5.0+nanoca.1"
-wheel = "nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl"
+local_version = "0.5.0+nanoca.2"
+wheel = "nanobot_ai-0.5.0+nanoca.2-py3-none-any.whl"
 
 # Exact build/verification toolchain. Everything below is a required exact
 # version (never a range); the build scripts fail closed on any mismatch.

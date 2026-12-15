@@ -346,22 +346,23 @@ def _check_installed(root: Path, lock: UpstreamLock) -> list[Check]:
         )
         return checks
     try:
-        nanoca_installed = importlib_metadata.version("nanoca")
+        fixture_installed = importlib_metadata.version("nanoca-fixture")
     except importlib_metadata.PackageNotFoundError:
         checks.append(
             Check(
                 "entry_point.registration",
-                SKIPPED,
-                "nanoca is not installed in this environment; entry point registration not checked",
-                [f"group={lock.entry_point_group}"],
+                FAIL,
+                "nanoca-fixture test distribution is not installed; fixture entry point cannot be verified",
+                [f"group={lock.entry_point_group}", "distribution=nanoca-fixture"],
             )
         )
     else:
+        fixture_present = "nanoca_fixture" in names
         checks.append(
             Check(
                 "entry_point.registration",
-                PASS if names else FAIL,
-                f"nanoca=={nanoca_installed} group={lock.entry_point_group} names={names}",
+                PASS if fixture_present else FAIL,
+                f"nanoca-fixture=={fixture_installed} group={lock.entry_point_group} names={names}",
                 [f"{lock.entry_point_group} -> {name}" for name in names],
             )
         )
@@ -411,7 +412,7 @@ def verify_pin(root: Path | None = None) -> dict[str, Any]:
 
 def _environment() -> dict[str, Any]:
     versions: dict[str, str] = {}
-    for name in ("nanobot-ai", "nanoca", "pytest", "pytest-asyncio"):
+    for name in ("nanobot-ai", "nanoca", "nanoca-fixture", "pytest", "pytest-asyncio"):
         try:
             versions[name] = importlib_metadata.version(name)
         except importlib_metadata.PackageNotFoundError:
