@@ -1,0 +1,14 @@
+{
+  "filesScanned": 134,
+  "findings": [],
+  "ok": true,
+  "patterns": [
+    "windows-user-profile",
+    "wsl-windows-profile",
+    "posix-home",
+    "macos-home",
+    "file-uri-local",
+    "short-profile"
+  ],
+  "schema": "nanoca.public-path-scan/v1"
+}

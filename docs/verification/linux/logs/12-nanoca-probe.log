@@ -1,8 +1,8 @@
 # step: 12-nanoca-probe
-# started: 2026-12-15T04:48:44Z
+# started: 2026-12-15T07:25:27Z
 # cwd: $WORKSPACE
-# command: $EVIDENCE_ROOT/venv/bin/nanoca probe --json $EVIDENCE_ROOT/probe.json
-# finished: 2026-12-15T04:48:46Z
+# command: $EVIDENCE_ROOT/venv/bin/nanoca probe --json $EVIDENCE_ROOT/probe-final.json
+# finished: 2026-12-15T07:25:32Z
 # exit code: 0
 
 {
@@ -18,10 +18,10 @@
 }
 
 [stderr]
-2026-12-15 12:48:46.124 +08:00 | INFO     | nanobot.channels.manager:_init_channels:425 - NanoCA Probe External Channel channel enabled as nanoca_probe_ext
-2026-12-15 12:48:46.125 +08:00 | INFO     | nanobot.channels.manager:_validate_allow_from:462 - "nanoca_probe_ext" has no allowFrom; unapproved users will receive a pairing code
-2026-12-15 12:48:46.144 +08:00 | INFO     | nanobot.channels.manager:_start_channel_task:506 - Starting nanoca_shim channel...
-2026-12-15 12:48:46.144 +08:00 | INFO     | nanobot.channels.manager:_dispatch_outbound_loop:1000 - Outbound dispatcher started
-2026-12-15 12:48:46.165 +08:00 | INFO     | nanobot.channels.manager:stop_all:779 - Stopping all channels...
-2026-12-15 12:48:46.166 +08:00 | INFO     | nanobot.channels.manager:_stop_channel_runtime:528 - Stopped nanoca_shim channel
+2026-12-15 15:25:31.657 +08:00 | INFO     | nanobot.channels.manager:_init_channels:425 - NanoCA Probe External Channel channel enabled as nanoca_probe_ext
+2026-12-15 15:25:31.658 +08:00 | INFO     | nanobot.channels.manager:_validate_allow_from:462 - "nanoca_probe_ext" has no allowFrom; unapproved users will receive a pairing code
+2026-12-15 15:25:31.754 +08:00 | INFO     | nanobot.channels.manager:_start_channel_task:506 - Starting nanoca_shim channel...
+2026-12-15 15:25:31.755 +08:00 | INFO     | nanobot.channels.manager:_dispatch_outbound_loop:1000 - Outbound dispatcher started
+2026-12-15 15:25:31.778 +08:00 | INFO     | nanobot.channels.manager:stop_all:779 - Stopping all channels...
+2026-12-15 15:25:31.779 +08:00 | INFO     | nanobot.channels.manager:_stop_channel_runtime:528 - Stopped nanoca_shim channel
 

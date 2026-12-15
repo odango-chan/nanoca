@@ -1,8 +1,8 @@
 # step: 01-create-venv
-# started: 2026-12-15T04:48:14Z
+# started: 2026-12-15T07:24:47Z
 # cwd: $WORKSPACE
-# command: $HOME\.local\bin\uv.EXE venv --python 3.12 --seed --clear $EVIDENCE_ROOT\venv
-# finished: 2026-12-15T04:48:19Z
+# command: $HOME\.local\bin\uv.EXE venv --python 3.12.13 --seed --clear $EVIDENCE_ROOT\venv
+# finished: 2026-12-15T07:24:53Z
 # exit code: 0
 
 

@@ -1,15 +1,16 @@
 {
   "build": {
-    "command": "NANOBOT_SKIP_WEBUI_BUILD=1 uv build --wheel --python 3.12 --out-dir $BUILD_ROOT\\wheel-out $BUILD_ROOT\\upstream-src\\nanobot-v0.5.0",
+    "command": "NANOBOT_SKIP_WEBUI_BUILD=1 uv build --wheel --no-build-isolation --python 3.12.13 --out-dir $BUILD_ROOT\\wheel-out $BUILD_ROOT\\upstream-src\\nanobot-v0.5.0",
     "env": {
       "NANOBOT_SKIP_WEBUI_BUILD": "1"
     },
     "local_version": "0.5.0+nanoca.1",
-    "python": "3.12",
+    "no_build_isolation": true,
+    "python": "3.12.13",
     "uv_version": "uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)",
     "wheel_filename": "nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl"
   },
-  "built_at": "2026-12-15T04:47:30Z",
+  "built_at": "2026-12-15T07:23:25Z",
   "checkout": {
     "head": "55265dcede0f97d79f2c68ad61aaa6164d4fe9b3",
     "path": "$BUILD_ROOT\\upstream-src\\nanobot-v0.5.0"
@@ -19,9 +20,9 @@
     "schema": "nanoca.upstream-lock/v1"
   },
   "logs": {
-    "build": "$BUILD_ROOT\\logs\\build-20261215T044730Z.log",
-    "fetch": "$BUILD_ROOT\\logs\\fetch-20261215T044730Z.log",
-    "uv_build": "$BUILD_ROOT\\logs\\uv-build-20261215T044730Z.log"
+    "build": "$BUILD_ROOT\\logs\\build-20261215T072325Z.log",
+    "fetch": "$BUILD_ROOT\\logs\\fetch-20261215T072325Z.log",
+    "uv_build": "$BUILD_ROOT\\logs\\uv-build-20261215T072325Z.log"
   },
   "patches": [
     {
@@ -57,6 +58,60 @@
     "series": "patches/nanobot/series"
   },
   "schema": "nanoca.build-manifest/v1",
+  "toolchain": {
+    "lock": "upstream/nanobot.lock#toolchain",
+    "python": {
+      "actual": "3.12.13",
+      "locked": "3.12.13"
+    },
+    "requirements": {
+      "colorama": {
+        "actual": "0.4.6",
+        "locked": "0.4.6"
+      },
+      "filelock": {
+        "actual": "4.6.0",
+        "locked": "4.6.0"
+      },
+      "hatchling": {
+        "actual": "1.33.0",
+        "locked": "1.33.0"
+      },
+      "loguru": {
+        "actual": "0.8.0",
+        "locked": "0.8.0"
+      },
+      "packaging": {
+        "actual": "26.4",
+        "locked": "26.4"
+      },
+      "pathspec": {
+        "actual": "1.1.1",
+        "locked": "1.1.1"
+      },
+      "pluggy": {
+        "actual": "1.7.0",
+        "locked": "1.7.0"
+      },
+      "tomlkit": {
+        "actual": "0.15.3",
+        "locked": "0.15.3"
+      },
+      "trove-classifiers": {
+        "actual": "2026.9.21.13",
+        "locked": "2026.9.21.13"
+      },
+      "win32-setctime": {
+        "actual": "1.2.1",
+        "locked": "1.2.1"
+      }
+    },
+    "uv": {
+      "actual": "0.13.10",
+      "locked": "0.13.10",
+      "version_string": "uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)"
+    }
+  },
   "upstream": {
     "commit": "55265dcede0f97d79f2c68ad61aaa6164d4fe9b3",
     "distribution": "nanobot-ai",

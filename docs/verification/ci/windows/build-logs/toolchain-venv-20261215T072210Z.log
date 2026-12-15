@@ -1,0 +1,5 @@
+﻿Downloading cpython-3.12.13-windows-x86_64-none (download) (20.9MiB)
+ Downloaded cpython-3.12.13-windows-x86_64-none (download)
+Using CPython 3.12.13
+Creating virtual environment at: $BUILD_ROOT\toolchain-venv
+Activate with: $BUILD_ROOT\toolchain-venv\Scripts\activate

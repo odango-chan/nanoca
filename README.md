@@ -106,7 +106,11 @@ external channel contract relies on.
 
 ## Install and verify
 
-Requirements: Python >= 3.11, [`uv`](https://docs.astral.sh/uv/) and `git`.
+Requirements: a Python >= 3.11 driver, [`uv`](https://docs.astral.sh/uv/) and `git`. The
+build and verification toolchain is locked in [`upstream/nanobot.lock`](upstream/nanobot.lock)
+`[toolchain]` (Python 3.12.13, uv 0.13.10, Hatchling 1.33.0 and the full build/verification
+environment); the scripts create their own locked toolchain/venvs outside the repository and
+fail closed on any version mismatch.
 
 ```powershell
 # 1. fetch the pinned upstream source OUTSIDE this repository and verify its SHA
@@ -140,28 +144,44 @@ nanobot plugins list        # built-in channels + nanoca_fixture
 
 The build tooling always materializes upstream source in a temporary directory
 outside the repository, checks `git apply --check` per patch before applying,
-uses a unique local version, and records patch/wheel SHA-256 values and raw
-logs. It never writes to `site-packages` at runtime and never commits upstream
-source into this repository.
+verifies the exact locked toolchain (uv, Python, Hatchling and the build-requirement
+set) in a dedicated build venv, uses a unique local version, and records
+patch/wheel SHA-256 values, locked/actual toolchain versions and raw logs. It never
+writes to `site-packages` at runtime and never commits upstream source into this
+repository. Build and evidence roots default outside the repository (or via
+`NANOCA_BUILD_ROOT` / `NANOCA_EVIDENCE_DIR`).
 
 ## Verification evidence
 
-Both platforms were verified from commit `d3caa4d` with a clean working tree, using the
-committed lock, patches and scripts:
+Both platforms were verified locally from commit `3e933a089` with a clean working tree,
+using the committed lock, patches and scripts; the same gate runs in GitHub Actions for pull
+requests.
 
-- **Windows 11 and Linux (WSL2 Ubuntu 26.04):** `scripts/verify.*` exit `0`, 19/19 steps
+- **Local Windows 11 and Linux (WSL2 Ubuntu 26.04):** `scripts/verify.*` exit `0`, 22/22 steps
   `PASS`; patched wheel built from the pinned commit + patches with every
   `git apply --check`/`git apply` exit `0` and SHA-256 matching the lock; `nanoca verify-pin`
-  PASS (12/12); `nanobot plugins list` shows `nanoca_fixture` alongside built-ins.
-- **Tests:** NanoCA suite **47 passed, 0 skipped** and upstream channel regression
-  **108 passed, 0 skipped** on each platform. Supplementary patch-builder evidence: full
+  PASS (13/13); `nanobot plugins list` shows `nanoca_fixture` alongside built-ins;
+  public-path scan 134 tracked files / 0 findings.
+- **GitHub Actions ([run 49487288200](https://github.com/odango-chan/nanoca/actions/runs/49487288200)):**
+  Ubuntu **PASS** and Windows **PASS**, **0 failed jobs**; same 22 steps, tests, verify-pin
+  and wheel hashes as local. CI logs/artifacts are committed under
+  [docs/verification/ci/](docs/verification/ci/).
+- **Toolchain lock:** Python 3.12.13, uv 0.13.10, Hatchling 1.33.0, filelock 4.6.0,
+  loguru 0.8.0 and the full pinned build environment; manifests record locked=actual values
+  on both platforms and the build fails closed on mismatch.
+- **Tests:** NanoCA suite **51 passed, 0 skipped** and upstream channel regression
+  **108 passed, 0 skipped** on each local/CI platform. Historical patch-builder evidence: full
   upstream `tests/channels` 233 passed with all channel SDKs installed.
 - **Artifacts:** Windows wheel SHA-256 `746a9c2f077dbac1d65067eeed2e3df411ad977381231bba8c561f035c159960`;
   Linux wheel SHA-256 `b529aedcc8238ecfc9040e84fcc89d7d6da9720178977d9aca8041e4b521b968`.
-  Wheels are not committed; their full provenance is in the build manifests.
+  Wheels are not committed; their full provenance is in the build manifests. The exact
+  toolchain lock reproduced both previously recorded hashes on their platforms.
 - **Integration path:** baseline probe 6 `PASS` / 7 `FAIL` → post-patch 11 `PASS` /
   2 `FAIL` (two known residuals: upstream gateway injection hook and shim discoverability);
   see [docs/integration-path-analysis.md](docs/integration-path-analysis.md).
+- **P1 remediation:** public-path cleanup (history rewritten on the feature branch only;
+  before 75 files / 515 pattern hits → after 0), minimal CI and the exact toolchain lock are
+  recorded in [docs/verification/p1-remediation.md](docs/verification/p1-remediation.md).
 
 Full commands, environments, exit codes, test counts, SKIPPED/`NOT_RUN` items, raw logs and
 build manifests: [docs/verification/stage-a.md](docs/verification/stage-a.md) and
@@ -172,10 +192,12 @@ claimed as passed.
 ## Upgrading Nanobot
 
 See [docs/upgrade-upstream.md](docs/upgrade-upstream.md). In short: pick an
-exact tag/SHA, update `upstream/nanobot.lock`, fetch to a temp directory
-outside the repository, re-apply/regenerate the minimal patch series, build the
-patched wheel with a new unique local version, update NanoCA's exact
-dependency, and re-run the cross-platform gate. Never follow floating `main`.
+exact tag/SHA, update `upstream/nanobot.lock` (including `[toolchain]` if the
+toolchain changes), fetch to a temp directory outside the repository,
+re-apply/regenerate the minimal patch series, build the patched wheel with a
+new unique local version using the locked toolchain, update NanoCA's exact
+dependency, run the cross-platform gate (also run by CI on PRs), and update the
+verification record. Never follow floating `main`.
 
 ## Scope boundaries for Stage A
 

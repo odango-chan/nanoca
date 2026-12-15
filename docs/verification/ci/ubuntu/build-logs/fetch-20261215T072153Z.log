@@ -1,0 +1,6 @@
+fetch-upstream: repository=https://github.com/HKUDS/nanobot tag=v0.5.0 commit=55265dcede0f97d79f2c68ad61aaa6164d4fe9b3
+fetch-upstream: checkout=$BUILD_ROOT/upstream-src/nanobot-v0.5.0
+From https://github.com/HKUDS/nanobot
+ * branch            55265dcede0f97d79f2c68ad61aaa6164d4fe9b3 -> FETCH_HEAD
+fetch-upstream: verified tag v0.5.0 resolves to 55265dcede0f97d79f2c68ad61aaa6164d4fe9b3
+fetch-upstream: OK

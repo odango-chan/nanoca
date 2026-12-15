@@ -386,7 +386,7 @@
           "entry_point": "nanoca_probe_ext = nanoca_probe_ext.plugin:PLUGIN",
           "entry_points_txt": "[nanobot.channels]\nnanoca_probe_ext = nanoca_probe_ext.plugin:PLUGIN\n",
           "name": "nanoca-probe-ext",
-          "root": "$EVIDENCE_ROOT/tmp/nanoca-probe-ext-5ddt3gdn",
+          "root": "$EVIDENCE_ROOT$TEMP/nanoca-probe-ext-u_wu5jc6",
           "version": "0.0.1"
         }
       },
@@ -516,7 +516,7 @@
         "manager_channels": [
           "nanoca_probe_ext"
         ],
-        "manager_config_path": "$EVIDENCE_ROOT/tmp/nanoca-probe-0let6jgz/runtime-loading/config.json",
+        "manager_config_path": "$EVIDENCE_ROOT$TEMP/nanoca-probe-xbkkph3s/runtime-loading/config.json",
         "runtime_services_marker_delivered": true,
         "runtime_services_marker_value": "nanoca-probe-runtime-services",
         "runtime_services_passed": true,
@@ -590,7 +590,7 @@
         ],
         "executor_call_count": 1,
         "executor_class": "nanoca.adapters.shim:PassthroughShimExecutor",
-        "executor_identity": "PassthroughShimExecutor:137795371812672",
+        "executor_identity": "PassthroughShimExecutor:134988562524512",
         "executor_injected_via_constructor": true,
         "executor_received_envelope": true,
         "handle_message_returned": true,
@@ -687,8 +687,8 @@
     },
     "env": {
       "HOME": "$EVIDENCE_ROOT/home",
-      "TEMP": "$EVIDENCE_ROOT/tmp",
-      "TMP": "$EVIDENCE_ROOT/tmp",
+      "TEMP": "$EVIDENCE_ROOT$TEMP",
+      "TMP": "$EVIDENCE_ROOT$TEMP",
       "USERPROFILE": "$EVIDENCE_ROOT/home",
       "UV_CACHE_DIR": "$EVIDENCE_ROOT/uv-cache"
     },
@@ -698,7 +698,7 @@
       "entry_point": "nanoca_probe_ext = nanoca_probe_ext.plugin:PLUGIN",
       "entry_point_group": "nanobot.channels",
       "name": "nanoca_probe_ext",
-      "root": "$EVIDENCE_ROOT/tmp/nanoca-probe-ext-5ddt3gdn"
+      "root": "$EVIDENCE_ROOT$TEMP/nanoca-probe-ext-u_wu5jc6"
     },
     "nanobot": {
       "distribution": "nanobot-ai",
@@ -735,7 +735,7 @@
       "$EVIDENCE_ROOT/venv/bin",
       "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python312.zip",
       "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12",
-      "$HOME/.local/share/uv/python/cpython-3.12-linux-x86_64-gnu/lib/python3.12/lib-dynload",
+      "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/lib-dynload",
       "$EVIDENCE_ROOT/venv/lib/python3.12/site-packages",
       "$WORKSPACE"
     ]
@@ -745,15 +745,15 @@
       "$EVIDENCE_ROOT/venv/bin/nanoca",
       "probe",
       "--json",
-      "$EVIDENCE_ROOT/probe.json"
+      "$EVIDENCE_ROOT/probe-final.json"
     ],
     "checks_failed": 2,
     "checks_passed": 11,
     "checks_total": 13,
     "checks_unknown": 0,
     "cwd": "$WORKSPACE",
-    "duration_seconds": 0.966,
-    "generated_at": "2026-12-15T04:48:45+00:00",
+    "duration_seconds": 3.868,
+    "generated_at": "2026-12-15T07:25:28+00:00",
     "keep_temp": false,
     "label": null,
     "probe_file": "$WORKSPACE/nanoca/adapters/probe.py",

@@ -1,0 +1,22 @@
+# step: 05b-verify-installed-toolchain
+# started: 2026-12-15T07:25:59Z
+# cwd: $WORKSPACE
+# command: $EVIDENCE_ROOT\venv\Scripts\python.exe -c "
+import importlib.metadata as metadata
+import json
+import platform
+import sys
+
+result = {\"python\": platform.python_version(), \"packages\": {}}
+for name in sys.argv[1:]:
+    try:
+        result[\"packages\"][name] = metadata.version(name)
+    except metadata.PackageNotFoundError:
+        result[\"packages\"][name] = None
+print(\"NANOCA_TOOLCHAIN_JSON=\" + json.dumps(result, sort_keys=True))
+" nanobot-ai nanoca pytest pytest-asyncio
+# finished: 2026-12-15T07:25:59Z
+# exit code: 0
+
+NANOCA_TOOLCHAIN_JSON={"packages": {"nanobot-ai": "0.5.0+nanoca.1", "nanoca": "0.1.0", "pytest": "9.2.0", "pytest-asyncio": "1.5.0"}, "python": "3.12.13"}
+

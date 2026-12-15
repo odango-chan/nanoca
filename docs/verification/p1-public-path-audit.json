@@ -1,0 +1,349 @@
+{
+  "after": {
+    "commits": [
+      {
+        "byPattern": {},
+        "commit": "481df3503997f7ae3e98709634105cd51d169a0a",
+        "commitMessageMatches": 0,
+        "files": 0,
+        "matches": 0,
+        "paths": [],
+        "subject": "refactor(nanoca): remove tracked Nanobot upstream source for out-of-tree Stage A"
+      },
+      {
+        "byPattern": {},
+        "commit": "f38cbdb4bb9edbc47fc07d17be8ed6edbcc53e18",
+        "commitMessageMatches": 0,
+        "files": 0,
+        "matches": 0,
+        "paths": [],
+        "subject": "feat(nanoca): out-of-tree adapter, pinned upstream lock, minimal generic patches"
+      },
+      {
+        "byPattern": {},
+        "commit": "d3caa4dc851a65f87afb72b8cbb24f48b91d0868",
+        "commitMessageMatches": 0,
+        "files": 0,
+        "matches": 0,
+        "paths": [],
+        "subject": "fix(nanoca): pin LF for retained license/provenance files and hash canonical blobs"
+      },
+      {
+        "byPattern": {},
+        "commit": "cfbae4776ad12a3508a3d6ccba7bb0c243ff132c",
+        "commitMessageMatches": 0,
+        "files": 0,
+        "matches": 0,
+        "paths": [],
+        "subject": "docs(nanoca): add integration analysis, delivery report and Windows/Linux verification records"
+      },
+      {
+        "byPattern": {},
+        "commit": "ac97ae8c41f2896c06b03aaddb8a48ef5eca442c",
+        "commitMessageMatches": 0,
+        "files": 0,
+        "matches": 0,
+        "paths": [],
+        "subject": "docs(nanoca): correct build-determinism note in verification record"
+      },
+      {
+        "byPattern": {},
+        "commit": "21135266401891f1f344619b98940dd60830e7da",
+        "commitMessageMatches": 0,
+        "files": 0,
+        "matches": 0,
+        "paths": [],
+        "subject": "fix(nanoca): lock build toolchain, guard public paths and add Stage A CI"
+      },
+      {
+        "byPattern": {},
+        "commit": "83c8e548f8f4ec3fd7a5e858240c069041610585",
+        "commitMessageMatches": 0,
+        "files": 0,
+        "matches": 0,
+        "paths": [],
+        "subject": "fix(nanoca): run CI evidence outside the checkout and harden path guard"
+      },
+      {
+        "byPattern": {},
+        "commit": "3e933a089395c777c88b230210a1a2d657ad211f",
+        "commitMessageMatches": 0,
+        "files": 0,
+        "matches": 0,
+        "paths": [],
+        "subject": "fix(nanoca): hash patch files with .NET in the PowerShell build script"
+      }
+    ],
+    "head": "3e933a089395c777c88b230210a1a2d657ad211f"
+  },
+  "auditOnlyTerms": [
+    "local account identifier (value withheld)",
+    "short 8.3 account identifier (value withheld)",
+    "legacy local evidence-directory names (values withheld)"
+  ],
+  "baseline": {
+    "base": "origin/main 8c5977adba97f01c64cd9fefb64fb119a265615a",
+    "commits": [
+      {
+        "byPattern": {},
+        "commit": "2a810dfb3d024eb3daedaf115060edad532675e4",
+        "commitMessageMatches": 0,
+        "files": 0,
+        "matches": 0,
+        "paths": [],
+        "subject": "refactor(nanoca): remove tracked Nanobot upstream source for out-of-tree Stage A"
+      },
+      {
+        "byPattern": {
+          "legacy-local-evidence-dir": 3,
+          "local-account-identifier": 3,
+          "windows-user-profile": 3
+        },
+        "commit": "933272c30559972726439add64b4dfd8e886d3f9",
+        "commitMessageMatches": 0,
+        "files": 1,
+        "matches": 9,
+        "paths": [
+          "docs/integration-path-analysis.md"
+        ],
+        "subject": "feat(nanoca): out-of-tree adapter, pinned upstream lock, minimal generic patches"
+      },
+      {
+        "byPattern": {
+          "legacy-local-evidence-dir": 3,
+          "local-account-identifier": 3,
+          "windows-user-profile": 3
+        },
+        "commit": "c4eb13ddbf604dfd3ceceec3044e6f6f80edec4a",
+        "commitMessageMatches": 0,
+        "files": 1,
+        "matches": 9,
+        "paths": [
+          "docs/integration-path-analysis.md"
+        ],
+        "subject": "fix(nanoca): pin LF for retained license/provenance files and hash canonical blobs"
+      },
+      {
+        "byPattern": {
+          "file-uri-local": 5,
+          "legacy-local-evidence-dir": 111,
+          "local-account-identifier": 195,
+          "macos-home": 5,
+          "posix-home": 69,
+          "windows-user-profile": 127,
+          "wsl-windows-profile": 3
+        },
+        "commit": "617d1021d389ec1b9e36eb9ec4c63c7eda596f3c",
+        "commitMessageMatches": 0,
+        "files": 75,
+        "matches": 515,
+        "paths": [
+          "docs/integration-path-analysis.md",
+          "docs/verification/linux/build-logs/build-20261215T044756Z.log",
+          "docs/verification/linux/build-logs/fetch-20261215T044756Z.log",
+          "docs/verification/linux/build-logs/uv-build-20261215T044756Z.log",
+          "docs/verification/linux/build-manifest.json",
+          "docs/verification/linux/logs/00-build-upstream-wheel.log",
+          "docs/verification/linux/logs/01-create-venv.log",
+          "docs/verification/linux/logs/02-install-patched-wheel.log",
+          "docs/verification/linux/logs/03-install-dev-tools.log",
+          "docs/verification/linux/logs/04-install-nanoca-editable.log",
+          "docs/verification/linux/logs/05-uv-pip-check.log",
+          "docs/verification/linux/logs/06-smoke-imports.log",
+          "docs/verification/linux/logs/07-nanobot-version.log",
+          "docs/verification/linux/logs/08-nanobot-help.log",
+          "docs/verification/linux/logs/09-nanobot-plugins-list.log",
+          "docs/verification/linux/logs/10-nanoca-version.log",
+          "docs/verification/linux/logs/11-nanoca-verify-pin.log",
+          "docs/verification/linux/logs/12-nanoca-probe.log",
+          "docs/verification/linux/logs/13-nanoca-pytest.log",
+          "docs/verification/linux/logs/14a-create-upstream-venv.log",
+          "docs/verification/linux/logs/14b-upstream-install-wheel.log",
+          "docs/verification/linux/logs/14c-upstream-install-dev-tools.log",
+          "docs/verification/linux/logs/14c2-upstream-install-channel-deps.log",
+          "docs/verification/linux/logs/14d-upstream-regression.log",
+          "docs/verification/linux/probe-final.json",
+          "docs/verification/linux/verify-pin.json",
+          "docs/verification/linux/verify-summary.json",
+          "docs/verification/patch-builder/linux-build-manifest.json",
+          "docs/verification/patch-builder/logs/build-20261215T043859Z.log",
+          "docs/verification/patch-builder/logs/guard-badsha.err",
+          "docs/verification/patch-builder/logs/guard-pending.err",
+          "docs/verification/patch-builder/logs/guard-public.err",
+          "docs/verification/patch-builder/logs/pytest-channels-all-with-deps.log",
+          "docs/verification/patch-builder/logs/pytest-test_channel_entry_points.py.log",
+          "docs/verification/patch-builder/logs/pytest-test_channel_factory.py.log",
+          "docs/verification/patch-builder/logs/pytest-test_channel_plugins.py.log",
+          "docs/verification/patch-builder/windows-build-manifest.json",
+          "docs/verification/probe/baseline/baseline-summary.txt",
+          "docs/verification/probe/baseline/commands.txt",
+          "docs/verification/probe/baseline/env.txt",
+          "docs/verification/probe/baseline/probe-baseline.json",
+          "docs/verification/probe/baseline/stdout.log",
+          "docs/verification/probe/postpatch/commands.txt",
+          "docs/verification/probe/postpatch/env.txt",
+          "docs/verification/probe/postpatch/installed-facts.txt",
+          "docs/verification/probe/postpatch/postpatch-summary.txt",
+          "docs/verification/probe/postpatch/probe-postpatch.json",
+          "docs/verification/probe/postpatch/stdout.log",
+          "docs/verification/stage-a.md",
+          "docs/verification/windows/build-logs/build-20261215T044730Z.log",
+          "docs/verification/windows/build-logs/fetch-20261215T044730Z.log",
+          "docs/verification/windows/build-logs/uv-build-20261215T044730Z.log",
+          "docs/verification/windows/build-manifest.json",
+          "docs/verification/windows/logs/00-build-upstream-wheel.log",
+          "docs/verification/windows/logs/01-create-venv.log",
+          "docs/verification/windows/logs/02-install-patched-wheel.log",
+          "docs/verification/windows/logs/03-install-dev-tools.log",
+          "docs/verification/windows/logs/04-install-nanoca-editable.log",
+          "docs/verification/windows/logs/05-uv-pip-check.log",
+          "docs/verification/windows/logs/06-smoke-imports.log",
+          "docs/verification/windows/logs/07-nanobot-version.log",
+          "docs/verification/windows/logs/08-nanobot-help.log",
+          "docs/verification/windows/logs/09-nanobot-plugins-list.log",
+          "docs/verification/windows/logs/10-nanoca-version.log",
+          "docs/verification/windows/logs/11-nanoca-verify-pin.log",
+          "docs/verification/windows/logs/12-nanoca-probe.log",
+          "docs/verification/windows/logs/13-nanoca-pytest.log",
+          "docs/verification/windows/logs/14a-create-upstream-venv.log",
+          "docs/verification/windows/logs/14b-upstream-install-wheel.log",
+          "docs/verification/windows/logs/14c-upstream-install-dev-tools.log",
+          "docs/verification/windows/logs/14c2-upstream-install-channel-deps.log",
+          "docs/verification/windows/logs/14d-upstream-regression.log",
+          "docs/verification/windows/probe-final.json",
+          "docs/verification/windows/verify-pin.json",
+          "docs/verification/windows/verify-summary.json"
+        ],
+        "subject": "docs(nanoca): add integration analysis, delivery report and Windows/Linux verification records"
+      },
+      {
+        "byPattern": {
+          "file-uri-local": 5,
+          "legacy-local-evidence-dir": 111,
+          "local-account-identifier": 195,
+          "macos-home": 5,
+          "posix-home": 69,
+          "windows-user-profile": 127,
+          "wsl-windows-profile": 3
+        },
+        "commit": "bbdc844778699dec83c0c6d96b1d0647452c734a",
+        "commitMessageMatches": 0,
+        "files": 75,
+        "matches": 515,
+        "paths": [
+          "docs/integration-path-analysis.md",
+          "docs/verification/linux/build-logs/build-20261215T044756Z.log",
+          "docs/verification/linux/build-logs/fetch-20261215T044756Z.log",
+          "docs/verification/linux/build-logs/uv-build-20261215T044756Z.log",
+          "docs/verification/linux/build-manifest.json",
+          "docs/verification/linux/logs/00-build-upstream-wheel.log",
+          "docs/verification/linux/logs/01-create-venv.log",
+          "docs/verification/linux/logs/02-install-patched-wheel.log",
+          "docs/verification/linux/logs/03-install-dev-tools.log",
+          "docs/verification/linux/logs/04-install-nanoca-editable.log",
+          "docs/verification/linux/logs/05-uv-pip-check.log",
+          "docs/verification/linux/logs/06-smoke-imports.log",
+          "docs/verification/linux/logs/07-nanobot-version.log",
+          "docs/verification/linux/logs/08-nanobot-help.log",
+          "docs/verification/linux/logs/09-nanobot-plugins-list.log",
+          "docs/verification/linux/logs/10-nanoca-version.log",
+          "docs/verification/linux/logs/11-nanoca-verify-pin.log",
+          "docs/verification/linux/logs/12-nanoca-probe.log",
+          "docs/verification/linux/logs/13-nanoca-pytest.log",
+          "docs/verification/linux/logs/14a-create-upstream-venv.log",
+          "docs/verification/linux/logs/14b-upstream-install-wheel.log",
+          "docs/verification/linux/logs/14c-upstream-install-dev-tools.log",
+          "docs/verification/linux/logs/14c2-upstream-install-channel-deps.log",
+          "docs/verification/linux/logs/14d-upstream-regression.log",
+          "docs/verification/linux/probe-final.json",
+          "docs/verification/linux/verify-pin.json",
+          "docs/verification/linux/verify-summary.json",
+          "docs/verification/patch-builder/linux-build-manifest.json",
+          "docs/verification/patch-builder/logs/build-20261215T043859Z.log",
+          "docs/verification/patch-builder/logs/guard-badsha.err",
+          "docs/verification/patch-builder/logs/guard-pending.err",
+          "docs/verification/patch-builder/logs/guard-public.err",
+          "docs/verification/patch-builder/logs/pytest-channels-all-with-deps.log",
+          "docs/verification/patch-builder/logs/pytest-test_channel_entry_points.py.log",
+          "docs/verification/patch-builder/logs/pytest-test_channel_factory.py.log",
+          "docs/verification/patch-builder/logs/pytest-test_channel_plugins.py.log",
+          "docs/verification/patch-builder/windows-build-manifest.json",
+          "docs/verification/probe/baseline/baseline-summary.txt",
+          "docs/verification/probe/baseline/commands.txt",
+          "docs/verification/probe/baseline/env.txt",
+          "docs/verification/probe/baseline/probe-baseline.json",
+          "docs/verification/probe/baseline/stdout.log",
+          "docs/verification/probe/postpatch/commands.txt",
+          "docs/verification/probe/postpatch/env.txt",
+          "docs/verification/probe/postpatch/installed-facts.txt",
+          "docs/verification/probe/postpatch/postpatch-summary.txt",
+          "docs/verification/probe/postpatch/probe-postpatch.json",
+          "docs/verification/probe/postpatch/stdout.log",
+          "docs/verification/stage-a.md",
+          "docs/verification/windows/build-logs/build-20261215T044730Z.log",
+          "docs/verification/windows/build-logs/fetch-20261215T044730Z.log",
+          "docs/verification/windows/build-logs/uv-build-20261215T044730Z.log",
+          "docs/verification/windows/build-manifest.json",
+          "docs/verification/windows/logs/00-build-upstream-wheel.log",
+          "docs/verification/windows/logs/01-create-venv.log",
+          "docs/verification/windows/logs/02-install-patched-wheel.log",
+          "docs/verification/windows/logs/03-install-dev-tools.log",
+          "docs/verification/windows/logs/04-install-nanoca-editable.log",
+          "docs/verification/windows/logs/05-uv-pip-check.log",
+          "docs/verification/windows/logs/06-smoke-imports.log",
+          "docs/verification/windows/logs/07-nanobot-version.log",
+          "docs/verification/windows/logs/08-nanobot-help.log",
+          "docs/verification/windows/logs/09-nanobot-plugins-list.log",
+          "docs/verification/windows/logs/10-nanoca-version.log",
+          "docs/verification/windows/logs/11-nanoca-verify-pin.log",
+          "docs/verification/windows/logs/12-nanoca-probe.log",
+          "docs/verification/windows/logs/13-nanoca-pytest.log",
+          "docs/verification/windows/logs/14a-create-upstream-venv.log",
+          "docs/verification/windows/logs/14b-upstream-install-wheel.log",
+          "docs/verification/windows/logs/14c-upstream-install-dev-tools.log",
+          "docs/verification/windows/logs/14c2-upstream-install-channel-deps.log",
+          "docs/verification/windows/logs/14d-upstream-regression.log",
+          "docs/verification/windows/probe-final.json",
+          "docs/verification/windows/verify-pin.json",
+          "docs/verification/windows/verify-summary.json"
+        ],
+        "subject": "docs(nanoca): correct build-determinism note in verification record"
+      }
+    ],
+    "headBeforeRemediation": "bbdc844778699dec83c0c6d96b1d0647452c734a"
+  },
+  "evidenceIntegrity": {
+    "probeJsonHashes": {
+      "baseline": {
+        "recordedAfter": "3C3425D71C8903D5417B8710F21847EEACCBD46B9837FD281473CEBFE37A1D3E (sanitized LF committed blob)",
+        "recordedBefore": "E5DAC6C7B228E8F4A9945922C2C27B72456386A9CE03F223695D2236971A60BB (run-time CRLF worktree copy)"
+      },
+      "postpatch": {
+        "recordedAfter": "E93A09381D5F1F20A972D55B436DF9A356A1049A8D6294D3928A9E110082504F (sanitized LF committed blob)",
+        "recordedBefore": "6FFE47D4AFFF21D06F95CE9E93A7CFE3429EA00194FA77CA44E10A50C45CC83E (run-time CRLF worktree copy)"
+      }
+    },
+    "unchanged": [
+      "upstream commit 55265dcede0f97d79f2c68ad61aaa6164d4fe9b3",
+      "three patch SHA-256 values and bytes",
+      "Windows wheel SHA-256 746a9c2f077dbac1d65067eeed2e3df411ad977381231bba8c561f035c159960",
+      "Linux wheel SHA-256 b529aedcc8238ecfc9040e84fcc89d7d6da9720178977d9aca8041e4b521b968",
+      "OS/tool versions, exit codes, test counts (pre-remediation 47/108; after P1 51/108), and NOT_RUN items"
+    ]
+  },
+  "historyRewrite": {
+    "mapping": {
+      "2a810dfb3d024eb3daedaf115060edad532675e4": "481df3503997f7ae3e98709634105cd51d169a0a",
+      "617d1021d389ec1b9e36eb9ec4c63c7eda596f3c": "cfbae4776ad12a3508a3d6ccba7bb0c243ff132c",
+      "933272c30559972726439add64b4dfd8e886d3f9": "f38cbdb4bb9edbc47fc07d17be8ed6edbcc53e18",
+      "bbdc844778699dec83c0c6d96b1d0647452c734a": "ac97ae8c41f2896c06b03aaddb8a48ef5eca442c",
+      "c4eb13ddbf604dfd3ceceec3044e6f6f80edec4a": "d3caa4dc851a65f87afb72b8cbb24f48b91d0868"
+    },
+    "method": "replayed the 5 PR-branch commits with path sanitization, ancestor SHA mapping, and probe-JSON hash recomputation; then force-pushed with --force-with-lease; main and PR #1 history untouched",
+    "oldHead": "bbdc844778699dec83c0c6d96b1d0647452c734a",
+    "rewrittenEquivalentOfOldHead": "ac97ae8c41f2896c06b03aaddb8a48ef5eca442c"
+  },
+  "note": "Audit-only term values are intentionally not stored in this public repository. Pattern counts include overlapping matches; 'files' counts are distinct files per commit.",
+  "scanner": "scripts/check_public_paths.py (strict generic path-shape patterns; UTF-8 and UTF-16 tracked blobs; commit messages included)",
+  "schema": "nanoca.public-path-audit/v1"
+}

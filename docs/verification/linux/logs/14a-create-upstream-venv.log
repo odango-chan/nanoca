@@ -1,8 +1,8 @@
 # step: 14a-create-upstream-venv
-# started: 2026-12-15T04:48:53Z
+# started: 2026-12-15T07:25:55Z
 # cwd: $WORKSPACE
-# command: $HOME/.local/bin/uv venv --python 3.12 --seed --clear $EVIDENCE_ROOT/venv-upstream
-# finished: 2026-12-15T04:48:53Z
+# command: $HOME/.local/bin/uv venv --python 3.12.13 --seed --clear $EVIDENCE_ROOT/venv-upstream
+# finished: 2026-12-15T07:25:55Z
 # exit code: 0
 
 

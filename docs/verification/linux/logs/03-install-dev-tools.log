@@ -1,16 +1,16 @@
 # step: 03-install-dev-tools
-# started: 2026-12-15T04:48:22Z
+# started: 2026-12-15T07:24:57Z
 # cwd: $WORKSPACE
-# command: $HOME/.local/bin/uv pip install --python $EVIDENCE_ROOT/venv/bin/python 'pytest>=9.0.0,<10.0.0' 'pytest-asyncio>=1.3.0,<2.0.0'
-# finished: 2026-12-15T04:48:22Z
+# command: $HOME/.local/bin/uv pip install --python $EVIDENCE_ROOT/venv/bin/python pytest==9.2.0 pytest-asyncio==1.5.0
+# finished: 2026-12-15T07:24:58Z
 # exit code: 0
 
 
 [stderr]
 Using Python 3.12.13 environment at: $EVIDENCE_ROOT/venv
-Resolved 7 packages in 165ms
-Prepared 3 packages in 103ms
-Installed 4 packages in 13ms
+Resolved 7 packages in 564ms
+Prepared 3 packages in 305ms
+Installed 4 packages in 55ms
  + iniconfig==2.3.1
  + pluggy==1.7.0
  + pytest==9.2.0

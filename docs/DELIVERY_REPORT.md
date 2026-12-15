@@ -2,14 +2,22 @@
 
 **Repository:** `odango-chan/nanoca` — target branch `main`
 **Working branch:** `stage-a/out-of-tree-adapter`
-**Base:** `origin/main` = `8c5977adba97f01c64cd9fefb64fb119a265615a` (PR #1 merge commit; PR #1 history preserved, no rewrite, no force-push)
+**Base:** `origin/main` = `8c5977adba97f01c64cd9fefb64fb119a265615a` (PR #1 merge commit; PR #1 history preserved; `main` unchanged)
+**Verified code/toolchain commit:** `3e933a089395c777c88b230210a1a2d657ad211f` (clean tree; local Windows/Linux gates and CI run #3)
+**Baseline head before P1 remediation:** `bbdc844778699dec83c0c6d96b1d0647452c734a` (first five commits below were rewritten to remove local paths — see [P1-01](verification/p1-remediation.md#1-p1-01--public-verification-material-path-cleanup))
 **Commits on this branch:**
 - `481df3503` — `refactor(nanoca): remove tracked Nanobot upstream source for out-of-tree Stage A`
 - `f38cbdb4b` — `feat(nanoca): out-of-tree adapter, pinned upstream lock, minimal generic patches`
 - `d3caa4dc8` — `fix(nanoca): pin LF for retained license/provenance files and hash canonical blobs`
-- plus a documentation/verification commit adding this report and `docs/verification/`
-**Status:** Stage A implemented and verified on Windows 11 and Linux (WSL2 Ubuntu 26.04). Draft PR, OPEN, awaiting Owner independent acceptance. **Not merged, not marked Ready, not tagged, not released.**
+- `cfbae4776` — `docs(nanoca): add integration analysis, delivery report and Windows/Linux verification records`
+- `ac97ae8c4` — `docs(nanoca): correct build-determinism note in verification record`
+- `211352664` — `fix(nanoca): lock build toolchain, guard public paths and add Stage A CI`
+- `83c8e548f` — `fix(nanoca): run CI evidence outside the checkout and harden path guard`
+- `3e933a089` — `fix(nanoca): hash patch files with .NET in the PowerShell build script`
+- plus a docs/evidence commit refreshing `docs/verification/` and this report
+**Status:** Stage A implemented and verified locally on Windows 11 and Linux (WSL2 Ubuntu 26.04), and by GitHub Actions on Ubuntu and Windows ([run 49487288200](https://github.com/odango-chan/nanoca/actions/runs/49487288200): PASS, 0 failed jobs). Draft PR, OPEN, awaiting Owner independent acceptance. **Not merged, not marked Ready, not tagged, not released.**
 **Phase B:** `NOT_RUN` (no SBI business code exists in this change).
+**P1 remediation record:** [verification/p1-remediation.md](verification/p1-remediation.md).
 
 ---
 
@@ -32,6 +40,10 @@ history were merged into the repository by PR #1). This change corrects it to an
   runtime wrapper, lock/pin verification and an integration-path probe.
 - The integration path was decided by executed evidence, following ca-nanobot ADR-0001:
   `public extension → local shim → minimal patch` (zero-patch preferred).
+- The P1 remediation adds: public-path sanitization/scanning and sanitized history (P1-01), a
+  minimal two-platform GitHub Actions verification workflow (P1-02), and an exact build/
+  verification toolchain lock enforced by the build scripts and gate (P1-03). No Stage A
+  architecture, patch responsibility or Nanobot business logic was changed.
 
 ## 2. Required answers
 
@@ -133,22 +145,26 @@ Summarized here; the full runbook is [upgrade-upstream.md](upgrade-upstream.md):
 1. Pick an exact upstream tag and verify `git ls-remote --tags` resolves it to the full
    commit SHA; never follow floating `main`.
 2. Update `upstream/nanobot.lock` (`[upstream]` tag/commit/version, `[build].local_version`
-   with a new unique `+nanoca.N`, patch entries/order, license hashes if changed) and the
-   exact requirement in `pyproject.toml` (`nanobot-ai==<local_version>`).
+   with a new unique `+nanoca.N`, patch entries/order, license hashes if changed,
+   `[toolchain]` exact Python/uv/Hatchling/build-env/verification pins if the toolchain
+   changes) and the exact requirement in `pyproject.toml` (`nanobot-ai==<local_version>`).
+   Every toolchain pin must be available on the package index(es) in use; a missing pin
+   fails closed.
 3. `scripts/fetch-upstream.{ps1,sh}` materializes the pinned commit into a temp directory
    outside the repo and verifies HEAD and tag.
-4. `scripts/build-upstream-wheel.{ps1,sh}` applies `patches/nanobot/series` with
-   `git apply --check` then `git apply`, fails on any mismatch, rewrites the temporary
+4. `scripts/build-upstream-wheel.{ps1,sh}` verifies uv, creates the pinned toolchain venv
+   (exact Python + exact build requirements), fails closed on any mismatch, applies
+   `patches/nanobot/series` with `git apply --check` then `git apply`, rewrites the temporary
    `pyproject.toml` version to the lock's local version, builds with
-   `NANOBOT_SKIP_WEBUI_BUILD=1`, verifies wheel filename/METADATA version, and writes a
-   manifest plus logs. If a patch conflicts, rebase it against the new pinned revision and
-   update its SHA-256 in the lock.
+   `NANOBOT_SKIP_WEBUI_BUILD=1` and `--no-build-isolation`, verifies wheel filename/METADATA
+   version, and writes a manifest (including locked/actual toolchain) plus logs. If a patch
+   conflicts, rebase it against the new pinned revision and update its SHA-256 in the lock.
 5. Prefer retiring patches: if upstream ships equivalent generic extension points, delete
    the corresponding patch files, set `[integration].mode` to `public-extension` (or
    `local-shim`), pin the public distribution, and prove zero-patch with the criteria above.
-6. Run `scripts/verify.{ps1,sh}` on Windows and Linux, refresh
-   `docs/integration-path-analysis.md` and `docs/verification/stage-a.md` (commands, env,
-   exit codes, counts, SKIPPED/NOT_RUN, hashes), plus baseline/post-patch probe evidence.
+6. Run `scripts/verify.{ps1,sh}` on Windows and Linux (CI runs the same gate on PRs),
+   refresh `docs/integration-path-analysis.md` and `docs/verification/stage-a.md` (commands,
+   env, exit codes, counts, SKIPPED/NOT_RUN, hashes), plus baseline/post-patch probe evidence.
 
 ### 2.6 Are there unresolved private API dependencies?
 
@@ -183,56 +199,113 @@ Residual limits / scope gaps (recorded, not hidden):
 ```text
 nanoca/
   README.md                      corrected entry point (out-of-tree architecture)
-  pyproject.toml                 nanoca 0.1.0; nanobot-ai==0.5.0+nanoca.1; entry point nanoca_fixture
+  pyproject.toml                 nanoca 0.1.0; nanobot-ai==0.5.0+nanoca.1; build-system hatchling==1.33.0;
+                                 dev extras pinned; entry point nanoca_fixture
   LICENSE, THIRD_PARTY_NOTICES.md retained upstream MIT/notices (byte-identical to LF blobs)
-  upstream/nanobot.lock          single pin authority (TOML; patch SHA-256s, local version, license hashes)
+  upstream/nanobot.lock          single pin authority (TOML; patch SHA-256s, local version, license hashes,
+                                 exact [toolchain] pins)
   patches/nanobot/               0001, 0002, 0003 + series (minimal generic extension points)
   nanoca/
     __init__.py, version.py, cli.py
     channels/fixture/            external channel fixture: plugin.py, factory.py, runtime.py, config.py
     adapters/                    executor.py (DI contract), upstream.py (public-API shim), probe.py, shim.py
-    bootstrap/                   lock.py, verify.py (pin/patch/license/boundary checks)
+    bootstrap/                   lock.py (incl. ToolchainLock), verify.py (pin/patch/license/boundary/toolchain checks)
     runtime/                     channel_runtime.py (thin ChannelManager lifecycle wrapper)
-  scripts/                       fetch-upstream, build-upstream-wheel, verify (lock-driven, ps1 + sh; verify.py core)
-  tests/                         47 tests: fixture discovery/runtime, executor DI, built-in regression, probe/shim, lock/pin
+  scripts/                       fetch-upstream, build-upstream-wheel, verify (lock-driven, ps1 + sh; verify.py core),
+                                 check_public_paths.py (tracked-file path scan + evidence sanitizer)
+  tests/                         51 tests: fixture discovery/runtime, executor DI, built-in regression, probe/shim,
+                                 lock/pin/toolchain, public-path guard
+  .github/workflows/stage-a-verify.yml  minimal Windows + Ubuntu verification-only CI (reuses verify.ps1/sh)
   docs/                          integration-path-analysis.md, upgrade-upstream.md, DELIVERY_REPORT.md,
-                                 verification/ (stage-a.md + raw logs + probe/build evidence), upstream/ (archived README)
-  .gitattributes                 LF policy: *.patch raw, *.sh/series/lock/*.md/license LF, *.ps1 CRLF
+                                 verification/ (stage-a.md + p1-remediation.md + audit + raw logs + probe/build evidence),
+                                 upstream/ (archived README)
+  .gitattributes                 LF policy: *.patch raw; *.sh/series/lock/*.md/license and evidence json/txt/yml LF; *.ps1 CRLF
 ```
 
 No Nanobot source tree, no Git submodule, and no copied upstream module is present. The
 `upstream/nanobot.lock` records the repository, tag, full SHA, distribution version,
-integration mode, patch set/order/SHA-256, local version/wheel name, license hashes and
-provenance README hash.
+integration mode, patch set/order/SHA-256, local version/wheel name, exact build/
+verification toolchain, license hashes and provenance README hash.
 
 ## 4. Verification summary
 
 Full record, raw logs, commands, environments, exit codes, test counts and artifact hashes:
-[`docs/verification/stage-a.md`](verification/stage-a.md).
+[`docs/verification/stage-a.md`](verification/stage-a.md). P1 remediation audit:
+[`docs/verification/p1-remediation.md`](verification/p1-remediation.md).
 
-| Item | Windows 11 | Linux (WSL2 Ubuntu 26.04) |
+| Item | Windows 11 (local) | Linux (WSL2, local) |
 | --- | --- | --- |
-| Verified commit | `d3caa4d` (clean) | `d3caa4d` (clean clone) |
-| Gate result | PASS, exit 0, 19/19 steps | PASS, exit 0, 19/19 steps |
+| Verified commit | `3e933a0` (clean) | `3e933a0` (clean fresh clone) |
+| Gate result | PASS, exit 0, 22/22 steps | PASS, exit 0, 22/22 steps |
 | Patched wheel SHA-256 | `746a9c2f077dbac1d65067eeed2e3df411ad977381231bba8c561f035c159960` | `b529aedcc8238ecfc9040e84fcc89d7d6da9720178977d9aca8041e4b521b968` |
 | Patch apply check/apply | 0/0 for all 3; SHA-256 = lock | 0/0 for all 3; SHA-256 = lock |
-| `nanoca verify-pin` | PASS 12/12 | PASS 12/12 |
-| NanoCA tests | 47 passed, 0 skipped | 47 passed, 0 skipped |
+| `nanoca verify-pin` | PASS 13/13 | PASS 13/13 |
+| NanoCA tests | 51 passed, 0 skipped | 51 passed, 0 skipped |
 | Upstream channel regression | 108 passed, 0 skipped | 108 passed, 0 skipped |
 | `nanobot plugins list` | `nanoca_fixture` + built-ins | `nanoca_fixture` + built-ins |
 | Probe (baseline → final) | 6 PASS/7 FAIL → 11 PASS/2 FAIL | 11 PASS/2 FAIL |
+| Public-path scan | 134 files, 0 findings | 134 files, 0 findings |
+| Locked toolchain (locked = actual) | Python 3.12.13, uv 0.13.10, Hatchling 1.33.0, full build env | same |
 
-Supplementary patch-builder evidence: full `tests/channels` on a fresh patched checkout →
-**233 passed**, 0 failed; targeted 3 files → 53 passed; `ruff check` clean; negative guards
-(PENDING/mismatched patch SHA, public version fallback) refused; clean-venv generic
-entry-point smoke passed. See [`docs/verification/patch-builder/`](verification/patch-builder/).
+### 4.1 GitHub Actions (P1-02)
 
-A cross-platform issue found and fixed during verification: Git for Windows
-`core.autocrlf=true` had checked `LICENSE`, `THIRD_PARTY_NOTICES.md` and the archived
-README out as CRLF, so the lock initially recorded CRLF hashes and the first Linux gate run
-failed `license.retained`. Commit `d3caa4d` pins those files (and docs/scripts/lock/series)
-to LF while keeping `*.patch` raw for hash/`git apply` integrity; both gates were re-run
-from that commit and pass. Fresh Windows and Linux clones now agree on all pinned bytes.
+Minimal verification-only workflow [`.github/workflows/stage-a-verify.yml`](../.github/workflows/stage-a-verify.yml):
+`pull_request` (including Draft PR synchronize) + `workflow_dispatch`; `permissions:
+contents: read`; no secrets, no publish/tag/release/auto-merge; reuses `scripts/verify.ps1` /
+`scripts/verify.sh` on `ubuntu-latest` and `windows-latest`; uploads sanitized evidence.
+
+| Run | Commit | Ubuntu | Windows | Failed Jobs |
+| --- | --- | --- | --- | --- |
+| [49485736065](https://github.com/odango-chan/nanoca/actions/runs/49485736065) | `211352664` | FAIL (evidence dir inside checkout) | FAIL (exact Python 3.12.13 unavailable in Windows toolcache) | 2 |
+| [49486518531](https://github.com/odango-chan/nanoca/actions/runs/49486518531) | `83c8e548f` | PASS | FAIL (`Get-FileHash` in PS 5.1 spawned from pwsh 7) | 1 |
+| [49487288200](https://github.com/odango-chan/nanoca/actions/runs/49487288200) | `3e933a089` | **PASS** ([job](https://github.com/odango-chan/nanoca/actions/runs/49487288200/job/152345022110)) | **PASS** ([job](https://github.com/odango-chan/nanoca/actions/runs/49487288200/job/152345021516)) | **0** |
+
+CI results on the verified commit match local: 22/22 steps, 51 NanoCA tests / 108 upstream
+tests, 13/13 verify-pin, probe 11/2, public-path scan 134 files / 0 findings, wheel hashes
+`746a9c2f…` (Windows) and `b529aedc…` (Ubuntu). Downloaded, sanitized CI artifacts are
+committed under [`docs/verification/ci/`](verification/ci/) with run/job links in
+[`ci/README.md`](verification/ci/README.md). The final docs/evidence commit re-runs the same
+workflow; that run is visible in the PR checks and reported in the delivery summary.
+
+### 4.2 P1 remediation summary
+
+- **P1-01 (public paths):** before (commit `bbdc844`) **75 tracked files / 515 pattern hits**
+  (209 generic path-shape hits + 306 audit-term hits; commit messages 0). History was
+  rewritten on the feature branch only (`main` and PR #1 untouched; PR had no comments/
+  reviews), and evidence paths now use `$WORKSPACE`/`$BUILD_ROOT`/`$EVIDENCE_ROOT`/`$HOME`/
+  `$TEMP`. After: **0 files / 0 hits** across all 8 commits and 134 tracked files in every
+  gate run. Probe JSON hashes were recomputed over sanitized LF blobs and verified; patch
+  and wheel hashes, commands, OS/versions, exit codes, counts and NOT_RUN items are
+  preserved. Details, mapping and residual GitHub unreachable-object caveat:
+  [`verification/p1-remediation.md`](verification/p1-remediation.md) and
+  [`verification/p1-public-path-audit.json`](verification/p1-public-path-audit.json).
+- **P1-02 (CI):** workflow added, run #3 PASS on both platforms with 0 failed jobs; earlier
+  failed attempts documented; CI logs/artifacts committed. No publishing, release, tag,
+  merge, secrets or write permission.
+- **P1-03 (toolchain):** P1 lock records exact Python 3.12.13, uv 0.13.10, Hatchling 1.33.0,
+  full pinned build environment, and pytest/pytest-asyncio/lark-oapi; build scripts create
+  and verify a dedicated toolchain venv before `--no-build-isolation` builds; manifests
+  record locked/actual values; verify-pin/tests enforce the lock. Hatchling drift
+  (1.33.0 Windows vs 1.32.4 WSL cache) was unified to 1.33.0; `filelock` unified on 4.6.0
+  because 4.6.1 was unavailable on the WSL mirror. Both platforms re-verified and reproduced
+  their recorded wheel hashes. Negative fail-closed checks: [`p1-negative-toolchain.log`](verification/p1-negative-toolchain.log).
+
+Supplementary patch-builder evidence (historical, retained): full `tests/channels` on a
+fresh patched checkout → **233 passed**, 0 failed; targeted 3 files → 53 passed; `ruff
+check` clean; negative guards (PENDING/mismatched patch SHA, public version fallback)
+refused; clean-venv generic entry-point smoke passed. See
+[`docs/verification/patch-builder/`](verification/patch-builder/).
+
+A cross-platform issue found and fixed earlier: Git for Windows `core.autocrlf=true` had
+checked `LICENSE`, `THIRD_PARTY_NOTICES.md` and the archived README out as CRLF, so the lock
+initially recorded CRLF hashes and the first Linux gate run failed `license.retained`.
+Commit `d3caa4dc8` pins those files (and docs/scripts/lock/series) to LF while keeping
+`*.patch` raw for hash/`git apply` integrity. During P1 remediation, `*.json`, `*.yml`,
+`docs/verification/{windows,linux,ci}/**`, the UTF-8 probe `.txt` files and
+`p1-negative-toolchain.log` were also pinned to LF so evidence hashes match fresh checkouts;
+UTF-16LE legacy artifacts are excluded (Windows fetch logs carry a `-text` override). The two
+platform wheel hashes remain platform-specific and are each recorded from the artifact
+actually tested (no cross-platform byte-identity claim).
 
 ## 5. Scope and prohibited-action compliance
 
@@ -244,10 +317,11 @@ from that commit and pass. Fresh Windows and Linux clones now agree on all pinne
 | `ca-runtime-next` integration | Not implemented |
 | Owner call | Not implemented |
 | Source trimming | Not performed (upstream source removed from working tree as required by A1; no trimming of upstream code) |
-| Delete old repositories / modify old repo `main` | Not performed; only `odango-chan/nanoca` branch `stage-a/out-of-tree-adapter` was changed |
+| Delete old repositories / modify old repo `main` | Not performed; `origin/main` remains `8c5977ad…`; only `odango-chan/nanoca` branch `stage-a/out-of-tree-adapter` and PR #2 were changed |
 | Merge PR / mark Ready / tag / publish / change visibility | Not performed; PR is Draft/OPEN |
 | Source copy / submodule / runtime site-packages mutation / monkeypatch / fake package path / long-lived fork | Not present; verified by tests and `verify-pin` |
-| History rewrite / force-push | Not performed; branch is three commits ahead of `origin/main` `8c5977a` with PR #1 history preserved |
+| History rewrite / force-push | Performed **only** on `stage-a/out-of-tree-adapter` for P1-01 path removal, using `--force-with-lease` against the exact old head (`bbdc844…`); PR had no comments/reviews/review requests; `main` and PR #1 history untouched; mapping and residual caveat in [p1-remediation](verification/p1-remediation.md). |
+| CI publish/release/tag/merge/secrets | None; workflow is verification-only with `contents: read`, no secrets, no write scopes, no PyPI/release/tag/merge steps |
 
 ## 6. Known limitations and residual risks
 
@@ -258,42 +332,67 @@ from that commit and pass. Fresh Windows and Linux clones now agree on all pinne
   they consume the same registry that `discover_plugins()` now serves.
 - Gateway-hosted `runtime_services` injection is not available (see §2.6); NanoCA's
   `ChannelRuntime` is the injection point.
-- Linux wheel hashes differed between independent builds; Windows builds were
-  byte-identical. Source inputs are pinned by commit + patch SHA-256; the tested wheel's
-  SHA-256 is recorded per run.
+- Windows and Linux wheel SHA-256 values differ (pure-Python wheel; each platform's artifact
+  is recorded from its own build). Under the exact toolchain lock, each platform reproduced
+  its recorded hash across independent builds; cross-platform byte-identity is **not**
+  claimed.
+- GitHub may retain unreachable old commit objects from before the P1-01 history rewrite
+  (accessible by exact SHA until garbage collection). The old commits are not reachable from
+  the branch, PR head, `origin/main` or any clone; no local path material exists in the
+  rewritten history or working tree.
+- The two earlier failed CI runs remain in the Actions history; the run on the verified
+  commit (and the workflow re-run on the final docs/evidence head) is green. Causes and fixes
+  are documented in `docs/verification/ci/README.md`.
+- `filelock` is pinned to `4.6.0` (not `4.6.1`) because the WSL environment's configured
+  mirror did not have `4.6.1`; both platforms were re-verified with the unified version.
 - Patch tests use test-only monkeypatching of internal registry names; production code does
   not.
 - `PUBLIC_EXTENSION=true` in probe verdicts is a surface-import indicator; sufficiency is
   represented by `EXTERNAL_CHANNEL_DISCOVERY`/`DI_CONTRACT`/`RUNTIME_LOADING` and
   `ZERO_PATCH_POSSIBLE`.
+- Build Root boundary hardening and zero-patch automatic switching were explicitly left as
+  future items (outside this P1 scope).
 
 ## 7. Owner acceptance checklist
 
-- [ ] Branch `stage-a/out-of-tree-adapter` is based on `origin/main` `8c5977a`; PR #1 history intact.
+- [ ] Branch `stage-a/out-of-tree-adapter` is based on `origin/main` `8c5977ad…`; PR #1 history and `main` are intact.
 - [ ] Nanobot source removed from working tree; `LICENSE`, `THIRD_PARTY_NOTICES.md`, archived README retained.
-- [ ] `upstream/nanobot.lock` records repo/tag/full SHA/distribution/version/mode/patch order+SHA-256/local version/license hashes.
-- [ ] Patch set is generic only; no SBI/CA semantics; upstream tests + regression pass (108 in gate; 233 full channels in supplementary evidence).
+- [ ] `upstream/nanobot.lock` records repo/tag/full SHA/distribution/version/mode/patch order+SHA-256/local version/license hashes and exact `[toolchain]` pins.
+- [ ] Patch set is generic only; no SBI/CA semantics; upstream tests + regression pass (108 in gate; 233 full channels in historical supplementary evidence).
 - [ ] External channel fixture discovered through `nanobot.channels` entry point; factory/context/runtime-services DI verified; lifecycle via `ChannelManager`.
-- [ ] `nanobot-ai==0.5.0+nanoca.1` exact dependency enforced; verify-pin fails closed on version mismatch/fallback.
-- [ ] Windows + Linux verification records complete with raw logs, exit codes, counts, SKIPPED/NOT_RUN and artifact SHA-256.
+- [ ] `nanobot-ai==0.5.0+nanoca.1` exact dependency enforced; verify-pin fails closed on version mismatch/fallback and validates the toolchain lock.
+- [ ] Toolchain lock enforced: Python 3.12.13, uv 0.13.10, Hatchling 1.33.0 and pinned build/verification environment; manifests record locked=actual; mismatch paths fail closed.
+- [ ] Windows + Linux local verification records complete (22/22 steps, 51/108 tests, 0 skipped, 13/13 verify-pin, raw logs, exit codes, artifact SHA-256).
+- [ ] Public repository path clean: before/after audit, rewritten history, evidence-integrity checks and 0-finding scan recorded; probe JSON hashes match committed LF blobs.
+- [ ] GitHub Actions Windows + Ubuntu PASS with 0 failed jobs on the verified commit; CI artifacts/logs committed; final docs/evidence head re-verified by CI.
 - [ ] No merge/Ready/tag/release; PR remains Draft/OPEN for independent acceptance.
 
 ## 8. Introduction and reproduction
 
-Start with [README.md](../README.md). Build/verify:
+Start with [README.md](../README.md). Build/verify (evidence and build roots stay outside the repository):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/build-upstream-wheel.ps1
-powershell -ExecutionPolicy Bypass -File scripts/verify.ps1
+$env:NANOCA_BUILD_ROOT = "$env:TEMP\nanoca-verify-build"
+$env:NANOCA_EVIDENCE_DIR = "$env:TEMP\nanoca-verify-evidence"
+python scripts/verify.py
 ```
 
 ```sh
-sh scripts/build-upstream-wheel.sh
+NANOCA_BUILD_ROOT="${TMPDIR:-/tmp}/nanoca-verify-build" \
+NANOCA_EVIDENCE_DIR="${TMPDIR:-/tmp}/nanoca-verify-evidence" \
 sh scripts/verify.sh
 ```
 
+The gate rebuilds the patched wheel from the pinned commit and committed patch series with
+the exact locked toolchain, creates clean environments with the locked Python, installs the
+exact `nanobot-ai==0.5.0+nanoca.1` wheel and pinned dev tools, runs the NanoCA suite and the
+upstream channel regression, checks the public-path scan, and writes sanitized evidence.
+GitHub Actions runs the same commands on Ubuntu and Windows for pull requests.
+
 Integration evidence: [integration-path-analysis.md](integration-path-analysis.md).
 Verification record: [verification/stage-a.md](verification/stage-a.md).
+P1 remediation record: [verification/p1-remediation.md](verification/p1-remediation.md).
+CI record: [verification/ci/README.md](verification/ci/README.md).
 Upgrade runbook: [upgrade-upstream.md](upgrade-upstream.md).
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

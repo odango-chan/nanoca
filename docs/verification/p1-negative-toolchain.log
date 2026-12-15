@@ -1,0 +1,32 @@
+# P1-03 fail-closed toolchain checks
+# Date: 2026-12-15 (local Windows, PowerShell 5.1, before any fetch/build)
+# Console output below is trimmed to the relevant lines; local roots are shown
+# as placeholders ($WORKSPACE, $EVIDENCE_ROOT).
+
+# Check 1: uv pin mismatch (temporary lock copy with uv = 0.13.11)
+# command: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-upstream-wheel.ps1 \
+#            -LockPath $EVIDENCE_ROOT/mismatch-uv.lock -BuildRoot $EVIDENCE_ROOT/neg-build-uv
+# exit code: 1
+build-upstream-wheel: lock=$EVIDENCE_ROOT/mismatch-uv.lock
+build-upstream-wheel: build_root=$EVIDENCE_ROOT/neg-build-uv
+build-upstream-wheel: upstream=https://github.com/HKUDS/nanobot tag=v0.5.0 commit=55265dcede0f97d79f2c68ad61aaa6164d4fe9b3 version=0.5.0
+build-upstream-wheel: local_version=0.5.0+nanoca.1 wheel=nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl
+error: uv version mismatch: lock=0.13.11 actual=0.13.10 (uv 0.13.10 (e3e7c1eac 2026-11-24 x86_64-pc-windows-msvc)); install uv 0.13.11
+
+# Check 2: build Python override (NANOCA_BUILD_PYTHON=3.13) against lock python=3.12.13
+# command: NANOCA_BUILD_PYTHON=3.13 powershell -NoProfile -ExecutionPolicy Bypass \
+#            -File scripts/build-upstream-wheel.ps1 -BuildRoot $EVIDENCE_ROOT/neg-build-py
+# exit code: 1
+build-upstream-wheel: lock=$WORKSPACE/upstream/nanobot.lock
+build-upstream-wheel: build_root=$EVIDENCE_ROOT/neg-build-py
+build-upstream-wheel: upstream=https://github.com/HKUDS/nanobot tag=v0.5.0 commit=55265dcede0f97d79f2c68ad61aaa6164d4fe9b3 version=0.5.0
+build-upstream-wheel: local_version=0.5.0+nanoca.1 wheel=nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl
+error: NANOCA_BUILD_PYTHON=3.13 does not match lock [toolchain].python=3.12.13
+
+# Additional observed fail-closed behaviour during toolchain finalization:
+# with a temporary lock pinning filelock==4.6.1 on the WSL environment's
+# configured package mirror, `uv pip install` failed with
+# "No solution found ... no version of filelock==4.6.1" and the build script
+# exited 1 before fetch/build. The lock was then set to filelock==4.6.0,
+# which is available on both package indices, and both-platform verification
+# was re-run.

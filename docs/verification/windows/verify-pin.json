@@ -22,6 +22,14 @@
       "status": "PASS"
     },
     {
+      "detail": "python=3.12.13 uv=0.13.10 hatchling=1.33.0 filelock=4.6.0 loguru=0.8.0 build_packages=['filelock', 'hatchling', 'loguru', 'packaging', 'pathspec', 'pluggy', 'tomlkit', 'trove-classifiers'] windows_only=['colorama', 'win32-setctime'] pytest=9.2.0 pytest-asyncio=1.5.0 lark-oapi=1.9.0",
+      "evidence": [
+        "upstream/nanobot.lock#toolchain"
+      ],
+      "id": "lock.toolchain",
+      "status": "PASS"
+    },
+    {
       "detail": "series=['0001-channel-entry-point-discovery.patch', '0002-channel-factory-runtime-context.patch', '0003-channel-extension-docs.patch'] lock.order=['0001-channel-entry-point-discovery.patch', '0002-channel-factory-runtime-context.patch', '0003-channel-extension-docs.patch']",
       "evidence": [
         "patches/nanobot/series"

@@ -1,8 +1,8 @@
 # step: 11-nanoca-verify-pin
-# started: 2026-12-15T04:49:05Z
+# started: 2026-12-15T07:26:16Z
 # cwd: $WORKSPACE
 # command: $EVIDENCE_ROOT\venv\Scripts\nanoca.exe verify-pin --repo-root $WORKSPACE --json $EVIDENCE_ROOT\verify-pin.json
-# finished: 2026-12-15T04:49:06Z
+# finished: 2026-12-15T07:26:17Z
 # exit code: 0
 
 NanoCA pin verification: PASS
@@ -11,6 +11,7 @@ environment: Windows-11-10.0.26300-SP0 | python 3.12.13 | packages {'nanobot-ai'
 [PASS] lock.schema: schema=nanoca.upstream-lock/v1 expected=nanoca.upstream-lock/v1
 [PASS] lock.upstream_pin: repository=https://github.com/HKUDS/nanobot tag=v0.5.0 commit=55265dcede0f97d79f2c68ad61aaa6164d4fe9b3 distribution=nanobot-ai version=0.5.0
 [PASS] lock.integration_mode: mode=minimal-patch local_version=0.5.0+nanoca.1 patches=3
+[PASS] lock.toolchain: python=3.12.13 uv=0.13.10 hatchling=1.33.0 filelock=4.6.0 loguru=0.8.0 build_packages=['filelock', 'hatchling', 'loguru', 'packaging', 'pathspec', 'pluggy', 'tomlkit', 'trove-classifiers'] windows_only=['colorama', 'win32-setctime'] pytest=9.2.0 pytest-asyncio=1.5.0 lark-oapi=1.9.0
 [PASS] patches.series: series=['0001-channel-entry-point-discovery.patch', '0002-channel-factory-runtime-context.patch', '0003-channel-extension-docs.patch'] lock.order=['0001-channel-entry-point-discovery.patch', '0002-channel-factory-runtime-context.patch', '0003-channel-extension-docs.patch']
 [PASS] patches.files: order_ok=True missing=[] sha256_mismatched=[] count=3
 [PASS] license.retained: files=['LICENSE', 'THIRD_PARTY_NOTICES.md'] missing=[] sha256_mismatched=[]

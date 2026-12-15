@@ -1,0 +1,27 @@
+# step: 12-nanoca-probe
+# started: 2026-12-15T07:22:03Z
+# cwd: $WORKSPACE
+# command: $EVIDENCE_ROOT/venv/bin/nanoca probe --json $EVIDENCE_ROOT/probe-final.json
+# finished: 2026-12-15T07:22:04Z
+# exit code: 0
+
+{
+  "DI_CONTRACT": true,
+  "EXTERNAL_CHANNEL_DISCOVERY": true,
+  "PATCH_PRESENT": true,
+  "PATCH_REQUIRED": false,
+  "PUBLIC_EXTENSION": true,
+  "RUNTIME_LOADING": true,
+  "SHIM_PARTIAL_CAPABILITY": true,
+  "SHIM_SUFFICIENT": false,
+  "ZERO_PATCH_POSSIBLE": false
+}
+
+[stderr]
+[32m2026-12-15 07:22:04.176 +00:00[0m | [1mINFO    [0m | [36mnanobot.channels.manager[0m:[36m_init_channels[0m:[36m425[0m - [1mNanoCA Probe External Channel channel enabled as nanoca_probe_ext[0m
+[32m2026-12-15 07:22:04.176 +00:00[0m | [1mINFO    [0m | [36mnanobot.channels.manager[0m:[36m_validate_allow_from[0m:[36m462[0m - [1m"nanoca_probe_ext" has no allowFrom; unapproved users will receive a pairing code[0m
+[32m2026-12-15 07:22:04.190 +00:00[0m | [1mINFO    [0m | [36mnanobot.channels.manager[0m:[36m_start_channel_task[0m:[36m506[0m - [1mStarting nanoca_shim channel...[0m
+[32m2026-12-15 07:22:04.190 +00:00[0m | [1mINFO    [0m | [36mnanobot.channels.manager[0m:[36m_dispatch_outbound_loop[0m:[36m1000[0m - [1mOutbound dispatcher started[0m
+[32m2026-12-15 07:22:04.210 +00:00[0m | [1mINFO    [0m | [36mnanobot.channels.manager[0m:[36mstop_all[0m:[36m779[0m - [1mStopping all channels...[0m
+[32m2026-12-15 07:22:04.211 +00:00[0m | [1mINFO    [0m | [36mnanobot.channels.manager[0m:[36m_stop_channel_runtime[0m:[36m528[0m - [1mStopped nanoca_shim channel[0m
+

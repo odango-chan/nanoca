@@ -6,7 +6,11 @@ reviewed pin change driven by `upstream/nanobot.lock`.
 ## 0. Preconditions
 
 - You have write access to this repository and a clean branch from `main`.
-- `git`, Python >= 3.11 and [`uv`](https://docs.astral.sh/uv/) are installed.
+- `git`, a Python >= 3.11 driver and [`uv`](https://docs.astral.sh/uv/) are installed; the
+  uv version must equal `[toolchain].uv` in the lock.
+- The build/verification toolchain is locked in `[toolchain]`. The build scripts create a
+  dedicated toolchain venv and fail closed if Python, uv, Hatchling or any pinned build
+  requirement differs; do not rely on whatever versions happen to be installed.
 - You do not edit or depend on the `nanobot` source tree inside this repository;
   it does not exist. Upstream is materialized only into a temporary directory
   outside the repository.
@@ -33,6 +37,11 @@ Edit `upstream/nanobot.lock` (TOML):
 - `[build]` `local_version` — a **unique** PEP 440 local version, e.g.
   `0.5.1+nanoca.1` (increment the NanoCA build number when rebuilding).
 - `[patches]` `order` and `[[patches.entries]]` (see step 4).
+- `[toolchain]` exact pins: Python, uv, Hatchling, the build environment
+  (`[toolchain.build]` / `[toolchain.build.windows]`) and the verification tools, if the
+  toolchain changes. Keep every pin exact (never a range) and choose versions available on
+  the package index(es) in use; a missing pin fails closed. Also keep
+  `pyproject.toml`'s `build-system.requires` (exact Hatchling) and pinned dev extras aligned.
 - Recompute `[license.sha256]` if upstream changed `LICENSE` or
   `THIRD_PARTY_NOTICES.md`.
 
@@ -90,13 +99,20 @@ the integration mode toward zero-patch (see "Retiring patches" below).
 
 The build script:
 
-1. starts from a fresh checkout of the pinned commit (outside the repository);
-2. applies the patch series in order (`git apply --check` then `git apply`);
-3. rewrites the temporary `pyproject.toml` version to the lock's
+1. checks `uv --version` against `[toolchain].uv`, creates a dedicated
+   `<build-root>/toolchain-venv` with the locked Python, installs the exact pinned build
+   requirements, and verifies the actual Python version and the exact installed package
+   set/versions (fails closed on any mismatch);
+2. starts from a fresh checkout of the pinned commit (outside the repository);
+3. applies the patch series in order (`git apply --check` then `git apply`);
+4. rewrites the temporary `pyproject.toml` version to the lock's
    `[build].local_version` (build metadata adaptation; never committed to
    upstream and never a source-mutating step in this repository);
-4. builds the wheel with `NANOBOT_SKIP_WEBUI_BUILD=1`;
-5. records patch SHA-256s, wheel SHA-256 and raw logs under the build root.
+5. builds the wheel with `NANOBOT_SKIP_WEBUI_BUILD=1` and `--no-build-isolation` using the
+   locked toolchain venv (the upstream pyproject's unpinned build requirements are never
+   resolved);
+6. records patch SHA-256s, wheel SHA-256, locked/actual toolchain versions and raw logs under
+   the build root.
 
 Verify the produced wheel filename and version match the lock. Do not commit
 the wheel; record its SHA-256 in the verification record.
@@ -129,10 +145,16 @@ Then update and commit:
 - `docs/integration-path-analysis.md` and the probe baseline/post-patch
   evidence (`nanoca probe --json ...`);
 - `docs/verification/stage-a.md` (or the current verification record) with
-  executed commands, environment, exit codes, test counts, skips and SHA-256s;
-- `README.md` pin table and integration-path summary.
+  executed commands, environment, exit codes, test counts, skips, SHA-256s and the
+  locked/actual toolchain;
+- `README.md` pin table and integration-path summary;
+- refreshed evidence under `docs/verification/<platform>/` and (when CI ran) the CI run
+  links/artifacts under `docs/verification/ci/`, with local paths replaced by
+  `$WORKSPACE`/`$BUILD_ROOT`/`$EVIDENCE_ROOT`/`$HOME`/`$TEMP` and
+  `python scripts/check_public_paths.py` passing.
 
-Run the gate on Windows and Linux. Anything not executed is marked `NOT_RUN`.
+Run the gate on Windows and Linux (CI also runs the same gate on pull requests). Anything not
+executed is marked `NOT_RUN`.
 
 ## 8. Retiring patches / proving zero-patch
 

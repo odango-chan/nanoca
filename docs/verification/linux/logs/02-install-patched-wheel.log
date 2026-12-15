@@ -1,29 +1,29 @@
 # step: 02-install-patched-wheel
-# started: 2026-12-15T04:48:08Z
+# started: 2026-12-15T07:24:32Z
 # cwd: $WORKSPACE
 # command: $HOME/.local/bin/uv pip install --python $EVIDENCE_ROOT/venv/bin/python $BUILD_ROOT/dist/nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl
-# finished: 2026-12-15T04:48:22Z
+# finished: 2026-12-15T07:24:57Z
 # exit code: 0
 
 
 [stderr]
 Using Python 3.12.13 environment at: $EVIDENCE_ROOT/venv
-Resolved 108 packages in 2.30s
+Resolved 108 packages in 6.13s
 Downloading pillow (6.8MiB)
+Downloading rfc3161-client (2.3MiB)
+Downloading primp (6.3MiB)
 Downloading lxml (5.0MiB)
-Downloading dulwich (1.5MiB)
 Downloading pydantic-core (2.2MiB)
 Downloading openai (2.6MiB)
-Downloading rfc3161-client (2.3MiB)
 Downloading rapidfuzz (3.0MiB)
-Downloading primp (6.3MiB)
+Downloading dulwich (1.5MiB)
 Downloading tiktoken (1.1MiB)
 Downloading anthropic (1.1MiB)
 Downloading aiohttp (1.8MiB)
 Downloading pygments (1.2MiB)
 Downloading cryptography (4.7MiB)
- Downloaded tiktoken
  Downloaded anthropic
+ Downloaded tiktoken
  Downloaded pygments
  Downloaded dulwich
  Downloaded aiohttp
@@ -31,12 +31,12 @@ Downloading cryptography (4.7MiB)
  Downloaded rfc3161-client
  Downloaded openai
  Downloaded rapidfuzz
+ Downloaded cryptography
+ Downloaded lxml
  Downloaded primp
  Downloaded pillow
- Downloaded lxml
- Downloaded cryptography
-Prepared 105 packages in 11.39s
-Installed 108 packages in 149ms
+Prepared 105 packages in 17.85s
+Installed 108 packages in 507ms
  + aiohappyeyeballs==2.7.1
  + aiohttp==3.14.5
  + aiosignal==1.4.0
@@ -90,7 +90,7 @@ Installed 108 packages in 149ms
  + openpyxl==3.1.5
  + packaging==26.4
  + pillow==13.0.0
- + platformdirs==4.14.10
+ + platformdirs==4.15.0
  + primp==2.0.2
  + prompt-toolkit==3.0.53
  + propcache==0.5.4

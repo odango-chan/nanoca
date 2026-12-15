@@ -1,0 +1,3 @@
+Using CPython 3.12.13
+Creating virtual environment at: $BUILD_ROOT/toolchain-venv
+Activate with: source $BUILD_ROOT/toolchain-venv/bin/activate.fish

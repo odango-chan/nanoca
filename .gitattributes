@@ -23,13 +23,25 @@ THIRD_PARTY_NOTICES.md text eol=lf
 
 # Machine-readable evidence and CI workflows are compared and hashed across
 # platforms; keep them LF so a recorded SHA-256 matches a fresh checkout.
-# Legacy patch-builder logs are UTF-16LE and intentionally not covered here.
+# Legacy UTF-16LE artifacts (patch-builder logs; probe installed-facts.txt and
+# nanobot-plugins-list.log) are intentionally not covered by the LF rules.
 *.json text eol=lf
-*.txt text eol=lf
 *.yml text eol=lf
 docs/verification/windows/** text eol=lf
 docs/verification/linux/** text eol=lf
 docs/verification/ci/** text eol=lf
+docs/verification/probe/baseline/commands.txt text eol=lf
+docs/verification/probe/baseline/env.txt text eol=lf
+docs/verification/probe/baseline/baseline-summary.txt text eol=lf
+docs/verification/probe/postpatch/commands.txt text eol=lf
+docs/verification/probe/postpatch/env.txt text eol=lf
+docs/verification/probe/postpatch/postpatch-summary.txt text eol=lf
+docs/verification/p1-negative-toolchain.log text eol=lf
+# Windows PowerShell 5.1 redirects fetch diagnostics as UTF-16LE in the build
+# root; keep committed fetch logs out of EOL conversion even if a future copy is
+# still UTF-16 (the current committed copies are UTF-8).
+docs/verification/windows/build-logs/fetch-*.log -text
+docs/verification/ci/windows/build-logs/fetch-*.log -text
 
 # Windows PowerShell scripts use CRLF on checkout.
 *.ps1 text eol=crlf

@@ -1,0 +1,12 @@
+Using Python 3.12.13 environment at: $BUILD_ROOT/toolchain-venv
+Resolved 8 packages in 786ms
+Prepared 8 packages in 296ms
+Installed 8 packages in 107ms
+ + filelock==4.6.0
+ + hatchling==1.33.0
+ + loguru==0.8.0
+ + packaging==26.4
+ + pathspec==1.1.1
+ + pluggy==1.7.0
+ + tomlkit==0.15.3
+ + trove-classifiers==2026.9.21.13

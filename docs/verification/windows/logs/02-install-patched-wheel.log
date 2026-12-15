@@ -1,28 +1,28 @@
 # step: 02-install-patched-wheel
-# started: 2026-12-15T04:48:19Z
+# started: 2026-12-15T07:24:53Z
 # cwd: $WORKSPACE
 # command: $HOME\.local\bin\uv.EXE pip install --python $EVIDENCE_ROOT\venv\Scripts\python.exe $BUILD_ROOT\dist\nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl
-# finished: 2026-12-15T04:48:48Z
+# finished: 2026-12-15T07:25:53Z
 # exit code: 0
 
 
 [stderr]
 Using Python 3.12.13 environment at: $EVIDENCE_ROOT\venv
-Resolved 110 packages in 3.80s
+Resolved 110 packages in 7.55s
+Downloading pywin32 (6.6MiB)
+Downloading cryptography (3.8MiB)
+Downloading pygments (1.2MiB)
+Downloading pydantic-core (2.2MiB)
+Downloading openai (2.6MiB)
 Downloading lxml (3.9MiB)
 Downloading pillow (6.9MiB)
-Downloading pydantic-core (2.2MiB)
-Downloading pywin32 (6.6MiB)
-Downloading rapidfuzz (1.6MiB)
-Downloading pygments (1.2MiB)
+Downloading anthropic (1.1MiB)
 Downloading dulwich (1.1MiB)
-Downloading cryptography (3.8MiB)
-Downloading openai (2.6MiB)
+Downloading rapidfuzz (1.6MiB)
 Downloading rfc3161-client (2.3MiB)
 Downloading primp (6.2MiB)
-Downloading anthropic (1.1MiB)
- Downloaded anthropic
  Downloaded pygments
+ Downloaded anthropic
  Downloaded dulwich
  Downloaded rapidfuzz
  Downloaded pydantic-core
@@ -33,8 +33,8 @@ Downloading anthropic (1.1MiB)
  Downloaded primp
  Downloaded pywin32
  Downloaded pillow
-Prepared 105 packages in 19.18s
-Installed 110 packages in 5.33s
+Prepared 106 packages in 43.53s
+Installed 110 packages in 6.73s
  + aiohappyeyeballs==2.7.1
  + aiohttp==3.14.5
  + aiosignal==1.4.0
@@ -137,7 +137,7 @@ Installed 110 packages in 5.33s
  + typing-inspection==0.4.5
  + tzdata==2026.6
  + tzlocal==5.4.5
- + urllib3==2.8.0
+ + urllib3==2.8.1
  + uvicorn==0.57.0
  + watchfiles==1.3.0
  + wcwidth==0.9.6

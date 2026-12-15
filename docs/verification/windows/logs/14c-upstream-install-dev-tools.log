@@ -1,15 +1,15 @@
 # step: 14c-upstream-install-dev-tools
-# started: 2026-12-15T04:49:24Z
+# started: 2026-12-15T07:26:48Z
 # cwd: $WORKSPACE
-# command: $HOME\.local\bin\uv.EXE pip install --python $EVIDENCE_ROOT\venv-upstream\Scripts\python.exe pytest>=9.0.0,<10.0.0 pytest-asyncio>=1.3.0,<2.0.0
-# finished: 2026-12-15T04:49:24Z
+# command: $HOME\.local\bin\uv.EXE pip install --python $EVIDENCE_ROOT\venv-upstream\Scripts\python.exe pytest==9.2.0 pytest-asyncio==1.5.0
+# finished: 2026-12-15T07:26:48Z
 # exit code: 0
 
 
 [stderr]
 Using Python 3.12.13 environment at: $EVIDENCE_ROOT\venv-upstream
-Resolved 8 packages in 9ms
-Installed 4 packages in 58ms
+Resolved 8 packages in 20ms
+Installed 4 packages in 120ms
  + iniconfig==2.3.1
  + pluggy==1.7.0
  + pytest==9.2.0

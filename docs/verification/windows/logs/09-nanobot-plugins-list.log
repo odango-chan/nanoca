@@ -1,8 +1,8 @@
 # step: 09-nanobot-plugins-list
-# started: 2026-12-15T04:49:03Z
+# started: 2026-12-15T07:26:11Z
 # cwd: $WORKSPACE
 # command: $EVIDENCE_ROOT\venv\Scripts\nanobot.exe plugins list
-# finished: 2026-12-15T04:49:05Z
+# finished: 2026-12-15T07:26:16Z
 # exit code: 0
 
           Available Features          

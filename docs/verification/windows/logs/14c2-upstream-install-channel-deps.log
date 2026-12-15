@@ -1,21 +1,21 @@
 # step: 14c2-upstream-install-channel-deps
-# started: 2026-12-15T04:49:24Z
+# started: 2026-12-15T07:26:48Z
 # cwd: $WORKSPACE
-# command: $HOME\.local\bin\uv.EXE pip install --python $EVIDENCE_ROOT\venv-upstream\Scripts\python.exe lark-oapi>=1.5.0,<2.0.0
-# finished: 2026-12-15T04:49:47Z
+# command: $HOME\.local\bin\uv.EXE pip install --python $EVIDENCE_ROOT\venv-upstream\Scripts\python.exe lark-oapi==1.9.0
+# finished: 2026-12-15T07:27:28Z
 # exit code: 0
 
 
 [stderr]
 Using Python 3.12.13 environment at: $EVIDENCE_ROOT\venv-upstream
 Resolved 14 packages in 1.05s
-Downloading pycryptodome (1.9MiB)
 Downloading lark-oapi (7.4MiB)
+Downloading pycryptodome (1.9MiB)
  Downloaded pycryptodome
  Downloaded lark-oapi
-Prepared 4 packages in 16.71s
-Uninstalled 1 package in 34ms
-Installed 4 packages in 5.10s
+Prepared 4 packages in 30.23s
+Uninstalled 1 package in 48ms
+Installed 4 packages in 8.51s
  + lark-oapi==1.9.0
  + pycryptodome==4.8.0
  + requests-toolbelt==1.0.0

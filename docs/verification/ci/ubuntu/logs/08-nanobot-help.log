@@ -1,0 +1,42 @@
+# step: 08-nanobot-help
+# started: 2026-12-15T07:22:02Z
+# cwd: $WORKSPACE
+# command: $EVIDENCE_ROOT/venv/bin/nanobot --help
+# finished: 2026-12-15T07:22:02Z
+# exit code: 0
+
+[1m                                                                                [0m
+[1m [0m[1;33mUsage: [0m[1mnanobot [OPTIONS] COMMAND [ARGS]...[0m[1m                                    [0m[1m [0m
+[1m                                                                                [0m
+ 🐈 nanobot - Personal AI Assistant                                             
+                                                                                
+[2m╭─[0m[2m Options [0m[2m───────────────────────────────────────────────────────────────────[0m[2m─╮[0m
+[2m│[0m [1;36m-[0m[1;36m-home[0m                        [1;2;33m<[0m[1;33mdir[0m[1;2;33m>[0m[1;33m [0m  Instance root directory                [2m│[0m
+[2m│[0m [1;36m-[0m[1;36m-version[0m             [1;32m-v[0m      [1;2;33m<[0m[1;33mbool[0m[1;2;33m>[0m                                         [2m│[0m
+[2m│[0m [1;36m-[0m[1;36m-install[0m[1;36m-completion[0m          [1;2;33m<[0m[1;33mbool[0m[1;2;33m>[0m  Install completion for the current     [2m│[0m
+[2m│[0m                                       shell.                                 [2m│[0m
+[2m│[0m [1;36m-[0m[1;36m-show[0m[1;36m-completion[0m             [1;2;33m<[0m[1;33mbool[0m[1;2;33m>[0m  Show completion for the current shell, [2m│[0m
+[2m│[0m                                       to copy it or customize the            [2m│[0m
+[2m│[0m                                       installation.                          [2m│[0m
+[2m│[0m [1;36m-[0m[1;36m-help[0m                [1;32m-h[0m      [1;2;33m<[0m[1;33mbool[0m[1;2;33m>[0m  Show this message and exit.            [2m│[0m
+[2m╰──────────────────────────────────────────────────────────────────────────────╯[0m
+[2m╭─[0m[2m Commands [0m[2m──────────────────────────────────────────────────────────────────[0m[2m─╮[0m
+[2m│[0m [1;36mupdate  [0m[1;36m [0m Update nanobot in the current Python environment.                  [2m│[0m
+[2m│[0m [1;36monboard [0m[1;36m [0m Initialize nanobot configuration and workspace.                    [2m│[0m
+[2m│[0m [1;36mtrigger [0m[1;36m [0m Deliver a local trigger message to its bound chat session.         [2m│[0m
+[2m│[0m [1;36mwebui   [0m[1;36m [0m Prepare the local WebUI, start the gateway, and open the browser   [2m│[0m
+[2m│[0m [1;36m         [0m workbench.                                                         [2m│[0m
+[2m│[0m [1;36magent   [0m[1;36m [0m Chat in the terminal or send one message non-interactively.        [2m│[0m
+[2m│[0m [1;36mstatus  [0m[1;36m [0m Show nanobot status.                                               [2m│[0m
+[2m│[0m [1;36mremote  [0m[1;36m [0m Pair this server with a local nanobot. No public WebUI or relay.   [2m│[0m
+[2m│[0m [1;36mgateway [0m[1;36m [0m Start and manage the nanobot gateway.                              [2m│[0m
+[2m│[0m [1;36mchannels[0m[1;36m [0m Manage channels                                                    [2m│[0m
+[2m│[0m [1;36mplugins [0m[1;36m [0m Manage optional nanobot features                                   [2m│[0m
+[2m│[0m [1;36mprovider[0m[1;36m [0m Manage providers                                                   [2m│[0m
+[2m╰──────────────────────────────────────────────────────────────────────────────╯[0m
+                                                                                
+ Run `nanobot` without a subcommand to start the terminal agent. Use `nanobot   
+ agent [1;36m-[0m[1;36m-help[0m` for agent options.                                               
+                                                                                
+
+
