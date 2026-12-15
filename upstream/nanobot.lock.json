@@ -1,0 +1,33 @@
+{
+  "lockfile_version": 1,
+  "project": "NanoCA",
+  "upstream": {
+    "repository": "https://github.com/HKUDS/nanobot",
+    "version": "0.5.0",
+    "tag": "v0.5.0",
+    "commit": "55265dcede0f97d79f2c68ad61aaa6164d4fe9b3"
+  },
+  "import": {
+    "method": "git merge --no-ff --allow-unrelated-histories 55265dcede0f97d79f2c68ad61aaa6164d4fe9b3",
+    "history": "Full upstream Git history retained; the pinned commit is an ancestor of the importing branch, not a copied snapshot.",
+    "branch": "bootstrap/upstream-v0.5.0",
+    "base_commit": "ae51a6b76bd90bf2d81f99c1c95aed30b4c796da",
+    "merge_commit": "f626cb3ddf40dee9e3dfef03a528838cb1b6d8e0",
+    "imported_at": "2026-12-14"
+  },
+  "license": {
+    "upstream_license": "MIT",
+    "license_file": "LICENSE",
+    "copyright": "Copyright (c) 2025-present Xubin Ren and the nanobot contributors",
+    "third_party_notices": "THIRD_PARTY_NOTICES.md",
+    "modified": false
+  },
+  "preserved_upstream_readme": "docs/upstream/nanobot-v0.5.0-README.md",
+  "verification": {
+    "required_ancestor_commit": "55265dcede0f97d79f2c68ad61aaa6164d4fe9b3",
+    "commands": [
+      "git merge-base --is-ancestor 55265dcede0f97d79f2c68ad61aaa6164d4fe9b3 HEAD",
+      "git log -1 --format=%P f626cb3ddf40dee9e3dfef03a528838cb1b6d8e0"
+    ]
+  }
+}
