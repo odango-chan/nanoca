@@ -26,8 +26,9 @@ Evidence text is sanitized with stable placeholders (``$WORKSPACE``,
 ``$BUILD_ROOT``, ``$EVIDENCE_ROOT``, ``$HOME``, ``$TEMP``) before it is written
 to logs/summary/JSON/copied build artifacts. Nothing here writes to
 ``site-packages`` directly or modifies the repository at validation time.
-``verification-runs/`` is git-ignored; selected evidence is copied into
-``docs/verification/`` for the committed verification record.
+The evidence directory defaults outside the repository (so the installed
+``nanobot`` import is not mistaken for a vendored copy); selected evidence is
+copied into ``docs/verification/`` for the committed verification record.
 """
 
 from __future__ import annotations
@@ -550,8 +551,18 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run the NanoCA Stage A verification gate")
     parser.add_argument("--wheel", type=Path, default=None, help="use an existing patched wheel instead of building")
     parser.add_argument("--skip-build", action="store_true", help="do not invoke the upstream wheel build")
-    parser.add_argument("--build-root", type=Path, default=None, help="build root outside the repo (default $TEMP/nanoca-build)")
-    parser.add_argument("--evidence-dir", type=Path, default=None, help="where logs/summary are written")
+    parser.add_argument(
+        "--build-root",
+        type=Path,
+        default=None,
+        help="build root outside the repo (default $NANOCA_BUILD_ROOT or $TEMP/nanoca-build)",
+    )
+    parser.add_argument(
+        "--evidence-dir",
+        type=Path,
+        default=None,
+        help="evidence directory outside the repo (default $NANOCA_EVIDENCE_DIR or $TEMP/nanoca-evidence/<platform>)",
+    )
     parser.add_argument("--skip-upstream-regression", action="store_true", help="skip the upstream channel regression tests")
     parser.add_argument("--timeout", type=int, default=1800, help="per-command timeout in seconds")
     args = parser.parse_args(argv)
@@ -559,7 +570,10 @@ def main(argv: list[str] | None = None) -> int:
     evidence_dir = (
         args.evidence_dir
         if args.evidence_dir is not None
-        else REPO_ROOT / "verification-runs" / PLATFORM_TAG
+        else Path(
+            os.environ.get("NANOCA_EVIDENCE_DIR")
+            or (Path(tempfile.gettempdir()) / "nanoca-evidence" / PLATFORM_TAG)
+        )
     ).resolve()
     logs_dir = evidence_dir / "logs"
     logs_dir.mkdir(parents=True, exist_ok=True)

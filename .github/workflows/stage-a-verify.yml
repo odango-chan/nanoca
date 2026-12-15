@@ -36,15 +36,15 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
-      # These exact versions mirror upstream/nanobot.lock [toolchain]. The gate
-      # fails closed if the installed Python, uv, Hatchling or build environment
-      # differ from the lock, so drift cannot pass silently.
-      - name: Set up Python 3.12.13
+      # Driver Python (>= 3.11) only. The gate creates and verifies the locked
+      # Python 3.12.13, uv 0.13.10 and Hatchling 1.33.0 toolchain from
+      # upstream/nanobot.lock; version drift fails closed.
+      - name: Set up driver Python (3.12)
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12.13"
+          python-version: "3.12"
 
-      - name: Install uv 0.13.10
+      - name: Install locked uv 0.13.10
         shell: bash
         run: |
           set -euo pipefail
@@ -53,15 +53,23 @@ jobs:
 
       # Covers: toolchain/upstream lock checks, patch SHA-256 and git apply,
       # NanoCA wheel build/install, verify-pin, NanoCA tests, Nanobot channel
-      # regression, key CLI checks and the public-path scan.
+      # regression, key CLI checks and the public-path scan. Evidence and build
+      # roots stay outside the checkout so verify-pin's import-boundary check
+      # sees the installed nanobot package rather than a repository-local venv.
       - name: Run Stage A verification gate (Ubuntu)
         if: runner.os == 'Linux'
         shell: bash
+        env:
+          NANOCA_EVIDENCE_DIR: ${{ runner.temp }}/nanoca-evidence
+          NANOCA_BUILD_ROOT: ${{ runner.temp }}/nanoca-build
         run: sh scripts/verify.sh
 
       - name: Run Stage A verification gate (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          NANOCA_EVIDENCE_DIR: ${{ runner.temp }}/nanoca-evidence
+          NANOCA_BUILD_ROOT: ${{ runner.temp }}/nanoca-build
         run: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1
 
       - name: Upload verification evidence
@@ -72,9 +80,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
           path: |
-            verification-runs/*/verify-summary.json
-            verification-runs/*/verify-pin.json
-            verification-runs/*/probe-final.json
-            verification-runs/*/build-manifest.json
-            verification-runs/*/logs/
-            verification-runs/*/build-logs/
+            ${{ runner.temp }}/nanoca-evidence/verify-summary.json
+            ${{ runner.temp }}/nanoca-evidence/verify-pin.json
+            ${{ runner.temp }}/nanoca-evidence/probe-final.json
+            ${{ runner.temp }}/nanoca-evidence/build-manifest.json
+            ${{ runner.temp }}/nanoca-evidence/logs/
+            ${{ runner.temp }}/nanoca-evidence/build-logs/

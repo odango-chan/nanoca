@@ -32,13 +32,20 @@ from typing import Any, Iterable
 # scanning
 # ---------------------------------------------------------------------------
 
+# Path segments are assembled at runtime so this file never contains a literal
+# local-path prefix (the scanner must not flag its own source).
+_SLASH = "/"
+_HOME_DIR = _SLASH + "home"
+_USERS_DIR = _SLASH + "Users"
+_MNT_DIR = _SLASH + "mnt"
+
 #: Generic path shapes that must not appear in public tracked files.
 SCAN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("windows-user-profile", re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+", re.IGNORECASE)),
-    ("wsl-windows-profile", re.compile(r"/mnt/[A-Za-z]/Users/[A-Za-z0-9._~-]+", re.IGNORECASE)),
-    ("posix-home", re.compile(r"(?<![A-Za-z0-9._-])/home/[A-Za-z0-9._~-]+")),
-    ("macos-home", re.compile(r"(?<![A-Za-z0-9._-])/Users/[A-Za-z0-9._~-]+")),
-    ("file-uri-local", re.compile(r"file:///(?:[A-Za-z]:|/home/|/Users/|/mnt/)", re.IGNORECASE)),
+    ("wsl-windows-profile", re.compile(_MNT_DIR + r"/[A-Za-z]" + _USERS_DIR + r"/[A-Za-z0-9._~-]+", re.IGNORECASE)),
+    ("posix-home", re.compile(r"(?<![A-Za-z0-9._-])" + _HOME_DIR + r"/[A-Za-z0-9._~-]+")),
+    ("macos-home", re.compile(r"(?<![A-Za-z0-9._-])" + _USERS_DIR + r"/[A-Za-z0-9._~-]+")),
+    ("file-uri-local", re.compile(r"file:///(?:[A-Za-z]:|" + _HOME_DIR + r"/|" + _USERS_DIR + r"/|" + _MNT_DIR + r"/)", re.IGNORECASE)),
     ("short-profile", re.compile(r"Users[\\/]+[A-Za-z0-9_]+~1", re.IGNORECASE)),
 ]
 
@@ -184,7 +191,15 @@ GENERIC_RULES: list[tuple[re.Pattern[str], str]] = [
     ),
     (
         re.compile(
-            r"(?:file://)?(?:/mnt/[A-Za-z]/Users/[^/\s\"'`),;\]]+|/home/[^/\s\"'`),;\]]+|/Users/[^/\s\"'`),;\]]+)",
+            r"(?:file://)?(?:"
+            + _MNT_DIR
+            + r"/[A-Za-z]"
+            + _USERS_DIR
+            + r"/[^/\s\"'`),;\]]+|"
+            + _HOME_DIR
+            + r"/[^/\s\"'`),;\]]+|"
+            + _USERS_DIR
+            + r"/[^/\s\"'`),;\]]+)",
             re.IGNORECASE,
         ),
         "$HOME",
