@@ -1,8 +1,8 @@
 # Stage A Cleanup — Verification Report
 
-**Status:** PASS — implementation, independent review and cross-platform verification complete.  
+**Status:** Implementation and Windows/Linux CI PASS; second-pass self-review found no blocking code issue; independent reviewer review remains PENDING.  
 **PR:** [#3 — refactor(nanoca): isolate Stage A tooling and fixture from product wheel](https://github.com/odango-chan/nanoca/pull/3) (**OPEN / Draft; not merged**).  
-**Verified head:** `9bf8c146f05a6f72938ddf5f0e9cfc7e23e6059f`.  
+**Verified head:** `b17167e676cf2b2823c01c7489cfd40f116d0269`.  
 **Baseline:** `main` at `9fa55d4312874f2fa76f0d44755df032d872df48`.  
 **Upstream:** Nanobot v0.5.0 at `55265dcede0f97d79f2c68ad61aaa6164d4fe9b3`.
 
@@ -30,7 +30,7 @@ Its generic out-of-tree channel guidance is preserved in
 
 ## 2. Package and upstream manifest evidence
 
-CI run #8: [workflow run 49538903037](https://github.com/odango-chan/nanoca/actions/runs/49538903037).
+CI run #10: [workflow run 49541363927](https://github.com/odango-chan/nanoca/actions/runs/49541363927).
 
 | Item | Ubuntu | Windows |
 | --- | --- | --- |
@@ -89,12 +89,23 @@ point boundaries match.
 | CLN-09 | Windows and Ubuntu CI pass | PASS |
 | CLN-10 | Historical Stage A evidence is retained; PR #2 is unchanged | PASS |
 
-## 4. Independent review
+## 4. Second-pass review and independent-review status
 
-Independent review of the final implementation found no blocking code or
-architecture-boundary issues. One documentation-preservation issue was
-identified and corrected: the generic guidance formerly carried by Patch 0003
-is now in `docs/upstream/channel-package-guide.md`. The PR remains Draft.
+A fresh second-pass review checked the current PR diff against CLN-01–CLN-10,
+the installed-wheel manifests, native ChannelManager factory injection,
+the two-patch lock/series/hash chain, and the Windows/Linux evidence. No
+blocking implementation or architecture-boundary issue was found.
+
+This second pass was performed by the implementation assistant; it is **not**
+a separate independent reviewer. No independent GitHub review has been
+submitted yet. The PR therefore remains Draft and must not be treated as
+finally accepted until a separate reviewer completes the review.
+
+The review also caught two small hygiene issues: a stale test docstring still
+mentioned the removed `ChannelRuntime` wrapper, and the synchronous-executor
+negative test no longer asserted that the inbound bus remained empty. Both
+were corrected in commit `b17167e`; CI run #10 re-ran the full cross-platform
+gate successfully.
 
 ## 5. Explicit non-claims
 

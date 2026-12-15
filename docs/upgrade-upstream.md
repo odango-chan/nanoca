@@ -129,6 +129,9 @@ An exact `==` requirement with the local version prevents accidental fallback
 to the public `nanobot-ai` release. The engineering-only
 `python tools/stage-a/nanoca_stage_a/cli.py verify-pin` command fails when the
 installed distribution version does not equal the lock's `local_version`.
+It also verifies the separate Stage A fixture entry point, so run it after
+installing the test-only `nanoca-fixture` wheel as well as the patched upstream
+distribution. The CI gate prepares both in its clean verification environment.
 
 ## 6a. Preserve the NanoCA product / fixture / tooling boundary
 

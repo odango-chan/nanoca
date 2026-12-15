@@ -150,6 +150,12 @@ python tools/stage-a/nanoca_stage_a/cli.py verify-pin --repo-root .
 python tools/stage-a/nanoca_stage_a/cli.py probe
 ```
 
+`verify-pin` is the Stage A verification command: run it in an environment
+where the locked patched `nanobot-ai` distribution and the separate
+test-only `nanoca-fixture` wheel are installed. The fixture is required to
+verify the real `nanobot.channels` entry point; it is not part of the NanoCA
+product wheel. The CI gate creates this clean environment automatically.
+
 ## Scope exclusions
 
 Not implemented or claimed by Stage A Cleanup: production SBI HTTP/2 traffic,
