@@ -1,0 +1,55 @@
+schema = "nanoca.upstream-lock/v1"
+
+[upstream]
+repository = "https://github.com/HKUDS/nanobot"
+tag = "v0.5.0"
+commit = "55265dcede0f97d79f2c68ad61aaa6164d4fe9b3"
+distribution = "nanobot-ai"
+version = "0.5.0"
+
+[integration]
+mode = "minimal-patch"
+entry_point_group = "nanobot.channels"
+patch_series = "patches/nanobot/series"
+summary = "Minimal generic upstream extension points: external channel entry-point discovery plus a channel factory / ChannelRuntimeContext / runtime_services contract, with generic documentation. No Connection Agent or SBI semantics in upstream code."
+
+[patches]
+directory = "patches/nanobot"
+order = [
+    "0001-channel-entry-point-discovery.patch",
+    "0002-channel-factory-runtime-context.patch",
+    "0003-channel-extension-docs.patch",
+]
+
+[[patches.entries]]
+file = "0001-channel-entry-point-discovery.patch"
+sha256 = "91f2ad33038bbdbb849d094ba5c6bc751ba100169030651a2ec5d0dde75644e3"
+description = "Discover external ChannelPlugin descriptors from the nanobot.channels entry point group and merge them with built-in channel package discovery (built-in wins, invalid entries warn and skip, enabled_names filtering)."
+
+[[patches.entries]]
+file = "0002-channel-factory-runtime-context.patch"
+sha256 = "e795dcbd1cf07e3c3b74cdc51df895d5d899a47845bace14fa674ee0cf8c4378"
+description = "Add frozen ChannelRuntimeContext, ChannelPlugin.factory/load_channel_factory(), and ChannelManager(runtime_services=...) so plugins can build channels through a host-provided factory while keeping built-in/websocket behavior."
+
+[[patches.entries]]
+file = "0003-channel-extension-docs.patch"
+sha256 = "073d30a065d4cc3b969082172a68956645806e984f07a3f84a6ace76beb8ed96"
+description = "Generic documentation for out-of-tree channel packages using entry points and channel factories."
+
+[build]
+local_version = "0.5.0+nanoca.1"
+wheel = "nanobot_ai-0.5.0+nanoca.1-py3-none-any.whl"
+
+[license]
+files = [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+]
+
+[license.sha256]
+"LICENSE" = "7f8aa0d8a5e34afb065df28faca1220614dcf6e55e547384cf391183469ad425"
+"THIRD_PARTY_NOTICES.md" = "1907b9abedf47f1737a76b0bf946278defb502827255fd7cd43181246936d3af"
+
+[provenance]
+upstream_readme = "docs/upstream/nanobot-v0.5.0-README.md"
+upstream_readme_sha256 = "fc5e92ae0cd736f53483e7409a1ece88ac40ac427b9e91a8804143950d3902b7"

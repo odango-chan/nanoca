@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nanoca"
+version = "0.1.0"
+description = "NanoCA: Connection Agent out-of-tree adapter distribution built on Nanobot"
+readme = "README.md"
+requires-python = ">=3.11"
+keywords = ["connection-agent", "nanobot", "adapter"]
+license-files = [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+]
+dependencies = [
+    "nanobot-ai==0.5.0+nanoca.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.0,<10.0.0",
+    "pytest-asyncio>=1.3.0,<2.0.0",
+]
+
+[project.scripts]
+nanoca = "nanoca.cli:main"
+
+[project.entry-points."nanobot.channels"]
+nanoca_fixture = "nanoca.channels.fixture.plugin:PLUGIN"
+
+[tool.hatch.build.targets.wheel]
+packages = ["nanoca"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/nanoca",
+    "/patches",
+    "/scripts",
+    "/tests",
+    "/upstream",
+    "/docs",
+    "/README.md",
+    "/LICENSE",
+    "/THIRD_PARTY_NOTICES.md",
+    "/pyproject.toml",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

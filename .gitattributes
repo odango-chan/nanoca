@@ -1,0 +1,25 @@
+# Line-ending policy for NanoCA.
+# Text files are normalized to LF in the repository.
+* text=auto
+
+# Patch files are byte-pinned by upstream/nanobot.lock SHA-256 and applied with
+# git apply; never convert their line endings on checkout.
+*.patch -text
+patches/nanobot/series text eol=lf
+
+# The upstream lock is parsed and hashed across platforms; keep it LF.
+upstream/nanobot.lock text eol=lf
+
+# POSIX scripts must stay LF so they run in WSL/Linux and via `sh` on Windows.
+*.sh text eol=lf
+
+# Windows PowerShell scripts use CRLF on checkout.
+*.ps1 text eol=crlf
+
+# Binary artifacts are never converted.
+*.whl binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
