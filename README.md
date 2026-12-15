@@ -101,7 +101,9 @@ The two retained patches are:
    `ChannelPlugin.factory`, `ChannelRuntimeContext` and
    `ChannelManager(runtime_services=...)` support.
 
-Patch 0003 was documentation-only and is removed by this cleanup. The package
+The generic out-of-tree channel package guide is retained in
+`docs/upstream/channel-package-guide.md`. Patch 0003 was documentation-only
+and is removed by this cleanup. The package
 version advances from `0.5.0+nanoca.1` to `0.5.0+nanoca.2` because the rebuilt
 upstream wheel has different contents. The lock, patch series, patch hashes,
 wheel filename and generated build manifest are checked together by the gate.

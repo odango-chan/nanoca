@@ -1,6 +1,6 @@
 # Stage A Cleanup — Verification Contract
 
-**Status:** implementation branch; independent verification pending.  
+**Status:** implementation complete; cross-platform CI passed on the current code head; final documentation follow-up is pending CI.  
 **Baseline:** `main` at `9fa55d4312874f2fa76f0d44755df032d872df48`.  
 **Upstream:** Nanobot v0.5.0 at `55265dcede0f97d79f2c68ad61aaa6164d4fe9b3`.
 
@@ -40,7 +40,8 @@ wheel rather than shadowing it with the checkout.
 
 - Retain `0001-channel-entry-point-discovery.patch`.
 - Retain `0002-channel-factory-runtime-context.patch`.
-- Remove documentation-only `0003-channel-extension-docs.patch`.
+- Remove documentation-only `0003-channel-extension-docs.patch`; preserve its
+  generic out-of-tree channel guide as `docs/upstream/channel-package-guide.md`.
 - Update `patches/nanobot/series` and `upstream/nanobot.lock` to the two-patch
   order and corresponding SHA-256 entries.
 - Rebuild as `nanobot-ai==0.5.0+nanoca.2`; the old `.1` wheel must not be

@@ -126,8 +126,9 @@ dependencies = ["nanobot-ai==<local_version>"]
 ```
 
 An exact `==` requirement with the local version prevents accidental fallback
-to the public `nanobot-ai` release. `python tools/stage-a/nanoca_stage_a/cli.py verify-pin` fails when the installed
-distribution version does not equal the lock's `local_version`.
+to the public `nanobot-ai` release. The engineering-only
+`python tools/stage-a/nanoca_stage_a/cli.py verify-pin` command fails when the
+installed distribution version does not equal the lock's `local_version`.
 
 ## 6a. Preserve the NanoCA product / fixture / tooling boundary
 

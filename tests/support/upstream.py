@@ -2,8 +2,8 @@
 
 Every import from the pinned ``nanobot-ai`` distribution that the Stage A
 fixture tests need is routed through this module, so an upstream upgrade only
-has a small, auditable surface to review. This module is not product code. Only public/declared extension APIs are
-used:
+has a small, auditable surface to review. This module is not product code.
+Only public/declared extension APIs are used:
 
 * ``nanobot.channels.plugin`` / ``nanobot.channels.contracts`` -- the channel
   descriptor and setup contract used by the external fixture plugin;
