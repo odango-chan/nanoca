@@ -10,6 +10,14 @@ patches/nanobot/series text eol=lf
 # The upstream lock is parsed and hashed across platforms; keep it LF.
 upstream/nanobot.lock text eol=lf
 
+# Retained upstream license/provenance files are byte-pinned by
+# upstream/nanobot.lock SHA-256; keep canonical LF on every platform. Markdown
+# documentation is pinned to LF as well so docs and hashes are identical on
+# Windows and POSIX checkouts.
+LICENSE text eol=lf
+THIRD_PARTY_NOTICES.md text eol=lf
+*.md text eol=lf
+
 # POSIX scripts must stay LF so they run in WSL/Linux and via `sh` on Windows.
 *.sh text eol=lf
 

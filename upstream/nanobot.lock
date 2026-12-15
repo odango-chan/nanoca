@@ -47,9 +47,9 @@ files = [
 ]
 
 [license.sha256]
-"LICENSE" = "7f8aa0d8a5e34afb065df28faca1220614dcf6e55e547384cf391183469ad425"
-"THIRD_PARTY_NOTICES.md" = "1907b9abedf47f1737a76b0bf946278defb502827255fd7cd43181246936d3af"
+"LICENSE" = "f69260cd9a0a4e074c3d5e7140989303042fa3626a7564d9bb6893043e0d4fce"
+"THIRD_PARTY_NOTICES.md" = "cb25bb18de671cc1f00dc5bb8810877584025545e94d586afd05af79ba3d05ac"
 
 [provenance]
 upstream_readme = "docs/upstream/nanobot-v0.5.0-README.md"
-upstream_readme_sha256 = "fc5e92ae0cd736f53483e7409a1ece88ac40ac427b9e91a8804143950d3902b7"
+upstream_readme_sha256 = "16260c7e452d47011868833083a4702daff7c5b5fe525b001995a4db5ee73253"
