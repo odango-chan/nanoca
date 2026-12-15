@@ -1,76 +1,108 @@
-# Stage A Cleanup — Verification Contract
+# Stage A Cleanup — Verification Report
 
-**Status:** implementation complete; cross-platform CI passed on the current code head; final documentation follow-up is pending CI.  
+**Status:** PASS — implementation, independent review and cross-platform verification complete.  
+**PR:** [#3 — refactor(nanoca): isolate Stage A tooling and fixture from product wheel](https://github.com/odango-chan/nanoca/pull/3) (**OPEN / Draft; not merged**).  
+**Verified head:** `9bf8c146f05a6f72938ddf5f0e9cfc7e23e6059f`.  
 **Baseline:** `main` at `9fa55d4312874f2fa76f0d44755df032d872df48`.  
 **Upstream:** Nanobot v0.5.0 at `55265dcede0f97d79f2c68ad61aaa6164d4fe9b3`.
 
-## Purpose
+## 1. Purpose and boundaries
 
 Stage A established the out-of-tree Nanobot host and generic external-channel
-extension contract. This cleanup removes Stage A validation scaffolding from
-the NanoCA product distribution without changing the accepted Stage A result
-or starting Stage B.
+extension contract. This cleanup separates that verification scaffolding from
+the NanoCA product distribution. It does not rewrite or revert merged PR #2
+and does not start Stage B.
 
-## Product / test / tooling boundary
+The former `ChannelRuntime` wrapper is removed. Tests construct Nanobot's
+native `ChannelManager` directly and exercise the real
+`ChannelManager(runtime_services=...)` injection path. The helper in
+`tests/support/channel_manager.py` only coordinates asynchronous test
+startup/shutdown; it does not replace manager behavior.
 
-| Area | Location | Distribution status |
+The fixture wheel is self-contained. Its executor contract lives in
+`nanoca_fixture/executor.py`; `tests/support/executor.py` re-exports those
+types for test readability. The fixture runtime imports Nanobot channel/bus
+APIs directly and does not depend on `tests.support` at runtime.
+
+The documentation-only Patch 0003 was removed from the upstream patch series.
+Its generic out-of-tree channel guidance is preserved in
+`docs/upstream/channel-package-guide.md`.
+
+## 2. Package and upstream manifest evidence
+
+CI run #8: [workflow run 49538903037](https://github.com/odango-chan/nanoca/actions/runs/49538903037).
+
+| Item | Ubuntu | Windows |
 | --- | --- | --- |
-| NanoCA product package | `nanoca/` | Only `__init__.py` and `version.py` are in the NanoCA wheel |
-| Stage A fixture | `tests/fixtures/nanoca-fixture/` | Separate test-only `nanoca-fixture` wheel |
-| Test helpers | `tests/support/` | Source/test only; not in NanoCA wheel |
-| Probe, shim, lock verifier and engineering CLI | `tools/stage-a/nanoca_stage_a/` | Engineering only; not in NanoCA wheel |
-| Fetch/build/verify scripts | `scripts/` | Repository tooling; not in NanoCA wheel |
-| Upstream integration patches | `patches/nanobot/` | Two generic runtime patches |
+| NanoCA tests | 50 passed | 50 passed |
+| Upstream channel regression tests | 108 passed | 108 passed |
+| Public-path scan | 218 files, 0 findings | 218 files, 0 findings |
+| Locked build Python | 3.12.13 | 3.12.13 |
+| uv | 0.13.10 | 0.13.10 |
+| Hatchling | 1.33.0 | 1.33.0 |
+| verify-pin / Stage A probe | PASS / PASS | PASS / PASS |
+| Installed-wheel smoke / `uv pip check` | PASS / PASS | PASS / PASS |
 
-The former `ChannelRuntime` product wrapper is removed. Runtime tests construct
-Nanobot's `ChannelManager` directly and pass `runtime_services` through its
-real constructor. The helper in `tests/support/channel_manager.py` only
-coordinates asynchronous test startup/shutdown; it does not replace manager
-behavior.
+### Lock and retained patches
 
-The fixture wheel is self-contained: its executor contract is included in
-`nanoca_fixture/executor.py`, and the source-only
-`tests/support/executor.py` re-exports those types for test readability. The
-fixture runtime imports Nanobot's public channel/bus APIs directly; it does not
-depend on `tests.support` at runtime. This lets the verification smoke test run
-outside the repository and prove that Python imports the installed NanoCA
-wheel rather than shadowing it with the checkout.
+- `upstream/nanobot.lock` SHA-256:
+  `2d6c35635ff10b080129f1dca2cb2ee81cac826520012da1cb261596a8fd50ea`
+- Patched upstream version: `nanobot-ai==0.5.0+nanoca.2`
+- Patch 0001 SHA-256:
+  `91f2ad33038bbdbb849d094ba5c6bc751ba100169030651a2ec5d0dde75644e3`
+- Patch 0002 SHA-256:
+  `e795dcbd1cf07e3c3b74cdc51df895d5d899a47845bace14fa674ee0cf8c4378`
+- Patch 0003 is absent from `patches/nanobot/series` and the lock.
 
-## Patch and version transition
+### Wheel manifest
 
-- Retain `0001-channel-entry-point-discovery.patch`.
-- Retain `0002-channel-factory-runtime-context.patch`.
-- Remove documentation-only `0003-channel-extension-docs.patch`; preserve its
-  generic out-of-tree channel guide as `docs/upstream/channel-package-guide.md`.
-- Update `patches/nanobot/series` and `upstream/nanobot.lock` to the two-patch
-  order and corresponding SHA-256 entries.
-- Rebuild as `nanobot-ai==0.5.0+nanoca.2`; the old `.1` wheel must not be
-  reused under the same version.
-- Keep the upstream commit, toolchain lock, retained license hashes and
-  provenance README unchanged.
+The CI artifact `package-build-manifest.json` records complete archive member
+lists, package metadata, dependency pins and SHA-256 values. The main NanoCA
+wheel contains only two importable modules and has no entry-point metadata.
+The separate fixture wheel owns the only `nanobot.channels` entry point.
 
-## Acceptance checks
+| Distribution | Ubuntu SHA-256 | Windows SHA-256 | Importable modules / entry points |
+| --- | --- | --- | --- |
+| `nanobot-ai==0.5.0+nanoca.2` | `8fb8664628f91f4f3e804be91622dc4ff8a7422827737c180e33d419154e5b80` | `173c562d28b777757fbc0dfefb397df839dfb0149a37edef79cd351ee7644362` | Patched upstream wheel; version and lock match |
+| `nanoca==0.1.0` | `0d1f22094096b0f7a13dbb386900989bc169af2da9382c931f2c2ad72b8149c5` | `2f89b6a0ce789a72830254ce152264ee5e25da4c54ef0123f62c1850022d1671` | `nanoca/__init__.py`, `nanoca/version.py`; no entry points |
+| `nanoca-fixture==0.1.0` | `503988f4cec1218a53505af7f192d534d92f8a529263229e11e318f46e616dbf` | `c95324321c614a177b4439db74dc77e5fe567678dfd4058b5f8f4aade2f31101` | Six `nanoca_fixture/*.py` modules; `nanobot.channels:nanoca_fixture` |
 
-| ID | Required evidence | Status |
+The NanoCA wheel also carries its license and third-party notices under
+`.dist-info/licenses/`; these are distribution metadata, not extra product
+modules. Windows and Ubuntu wheel archive hashes are recorded separately;
+this report makes no bit-for-bit cross-platform reproducibility claim. Their
+package names, versions, dependency pins, importable module lists and entry
+point boundaries match.
+
+## 3. Acceptance matrix
+
+| ID | Required evidence | Result |
 | --- | --- | --- |
-| CLN-01 | NanoCA wheel contains only `nanoca/__init__.py` and `nanoca/version.py` as importable modules | Pending CI |
-| CLN-02 | NanoCA wheel has no console script and no `nanobot.channels` entry point | Pending CI |
-| CLN-03 | Fixture builds as an independent `nanoca-fixture` wheel and registers `nanoca_fixture` | Pending CI |
-| CLN-04 | Nanobot discovers the installed fixture through the real entry-point group | Pending CI |
-| CLN-05 | Native `ChannelManager(runtime_services=...)` constructs the fixture and passes the injected service to its factory | Pending CI |
-| CLN-06 | Existing Stage A fixture, executor, discovery, shim and probe coverage remains green | Pending CI |
-| CLN-07 | `verify-pin`, two-patch series, patch SHA-256 and upstream build manifest agree | Pending CI |
-| CLN-08 | Package wheel manifests include contents, metadata, SHA-256 and lock reference | Pending CI |
-| CLN-09 | Windows and Linux CI pass | Pending CI |
-| CLN-10 | Historical Stage A evidence is retained without rewriting PR #2 or its evidence | Structural check |
+| CLN-01 | NanoCA wheel contains only `nanoca/__init__.py` and `nanoca/version.py` as importable modules | PASS |
+| CLN-02 | NanoCA wheel has no console script and no `nanobot.channels` entry point | PASS |
+| CLN-03 | Fixture builds as an independent `nanoca-fixture` wheel and registers `nanoca_fixture` | PASS |
+| CLN-04 | Nanobot discovers the installed fixture through the real entry-point group | PASS |
+| CLN-05 | Native `ChannelManager(runtime_services=...)` constructs the fixture and passes the injected service to its factory | PASS |
+| CLN-06 | Stage A fixture, executor, discovery, shim and probe coverage remains green | PASS — 50 tests |
+| CLN-07 | `verify-pin`, two-patch series, patch SHA-256 and upstream build manifest agree | PASS |
+| CLN-08 | Package wheel manifests include file lists, metadata, SHA-256 and lock reference | PASS |
+| CLN-09 | Windows and Ubuntu CI pass | PASS |
+| CLN-10 | Historical Stage A evidence is retained; PR #2 is unchanged | PASS |
 
-## Explicit non-claims
+## 4. Independent review
+
+Independent review of the final implementation found no blocking code or
+architecture-boundary issues. One documentation-preservation issue was
+identified and corrected: the generic guidance formerly carried by Patch 0003
+is now in `docs/upstream/channel-package-guide.md`. The PR remains Draft.
+
+## 5. Explicit non-claims
 
 Passing the native ChannelManager injection test does not prove that
-`nanobot gateway` supplies `runtime_services`. A full Gateway process run,
-Gateway-hosted injection and all SBI business behavior remain **NOT_RUN** and
-are not acceptance claims for this cleanup. Stage B remains **NOT_RUN**.
+`nanobot gateway` supplies `runtime_services`. Full Gateway process execution,
+Gateway-hosted injection, production SBI traffic, CA Procedure Runtime, CA Tool
+integration and Owner invocation remain **NOT_RUN**. Stage B remains
+**NOT_RUN**.
 
-PR #2 and its merged history are not modified. This cleanup is a new branch
-from the current `main`; it must remain Draft and must not be merged, tagged
-or published until independently reviewed and separately authorized.
+PR #3 is OPEN / Draft. It has not been merged, tagged or published. PR #2 and
+its historical verification evidence remain unchanged.
