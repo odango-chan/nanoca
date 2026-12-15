@@ -2,8 +2,8 @@
 
 Every test runs with an isolated HOME/USERPROFILE/TMP/TEMP so the pinned
 ``nanobot-ai`` runtime can never read or write ``~/.nanobot``. Tests also pass
-an explicit ``config_path`` under ``tmp_path`` to ``ChannelManager`` /
-``ChannelRuntime``; the environment isolation is defence in depth for any
+an explicit ``config_path`` under ``tmp_path`` to the native
+``ChannelManager``; the environment isolation is defence in depth for any
 upstream helper that falls back to the default home.
 """
 

@@ -277,9 +277,10 @@ async def test_receive_rejects_non_awaitable_executor_result(
     tmp_path: Path,
     make_config: Callable[..., Config],
 ) -> None:
+    bus = MessageBus()
     manager = _manager(
         make_config(),
-        MessageBus(),
+        bus,
         tmp_path,
         runtime_services={"executor": SyncExecutor()},
     )
@@ -291,5 +292,6 @@ async def test_receive_rejects_non_awaitable_executor_result(
         with pytest.raises(TypeError, match="awaitable"):
             await channel.receive("user-1", "chat-1", "hello")
         assert manager.get_status()["nanoca_fixture"]["state"] == "running"
+        assert bus.inbound_size == 0
     finally:
         await stop_manager(manager, start_task)
