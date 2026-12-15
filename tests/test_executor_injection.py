@@ -1,4 +1,4 @@
-"""Executor dependency injection for the external fixture channel."""
+"""Runtime-services dependency injection through the native ChannelManager."""
 
 from __future__ import annotations
 
@@ -10,20 +10,19 @@ from typing import Any
 
 import pytest
 
-from nanoca.adapters.executor import (
+from nanobot.bus.queue import MessageBus
+from nanobot.channels.manager import ChannelManager
+from nanobot.config.schema import Config
+from nanoca_fixture.factory import create_channel
+from nanoca_fixture.runtime import FixtureChannel
+from tests.support.channel_manager import start_manager, stop_manager
+from tests.support.executor import (
     ChannelEnvelope,
     ChannelExecutor,
     ChannelReply,
     PassthroughExecutor,
 )
-from nanoca.adapters.upstream import (
-    ChannelRuntimeContext,
-    Config,
-    MessageBus,
-)
-from nanoca.channels.fixture.factory import create_channel
-from nanoca.channels.fixture.runtime import FixtureChannel
-from nanoca.runtime import ChannelRuntime
+from tests.support.upstream import ChannelRuntimeContext
 
 
 class RecordingTransformExecutor:
@@ -45,7 +44,7 @@ class RecordingTransformExecutor:
 
 
 class SyncExecutor:
-    """Callable ``execute`` that is not async; rejected when receive() awaits."""
+    """Callable execute method that is not async; rejected by the fixture."""
 
     def execute(self, envelope: ChannelEnvelope) -> ChannelEnvelope:
         return envelope
@@ -65,6 +64,20 @@ def _context(
         runtime_name="nanoca_fixture",
         network=config.network,
         services=services,
+    )
+
+
+def _manager(
+    config: Config,
+    bus: MessageBus,
+    tmp_path: Path,
+    **kwargs: Any,
+) -> ChannelManager:
+    return ChannelManager(
+        config,
+        bus,
+        config_path=tmp_path / "config.json",
+        **kwargs,
     )
 
 
@@ -95,10 +108,7 @@ def test_executor_protocol_is_runtime_checkable_and_reply_is_an_envelope() -> No
     )
     assert isinstance(reply, ChannelEnvelope)
     assert (reply.sender_id, reply.chat_id, reply.content, reply.channel) == (
-        "user-1",
-        "chat-1",
-        "hello",
-        "nanoca_fixture",
+        "user-1", "chat-1", "hello", "nanoca_fixture"
     )
 
 
@@ -106,8 +116,10 @@ def test_create_channel_resolves_injected_executor_from_context_services(
     make_config: Callable[..., Config],
 ) -> None:
     injected = RecordingTransformExecutor("direct")
-    config = make_config()
-    context = _context(config, services=MappingProxyType({"executor": injected}))
+    context = _context(
+        make_config(),
+        services=MappingProxyType({"executor": injected}),
+    )
 
     channel = create_channel(context)
     assert isinstance(channel, FixtureChannel)
@@ -136,27 +148,27 @@ def test_create_channel_rejects_service_without_callable_execute(
 
 
 @pytest.mark.asyncio
-async def test_injected_executor_transforms_content_addressing_and_metadata_on_bus(
+async def test_native_channel_manager_runtime_services_reach_fixture_factory_and_executor(
     tmp_path: Path,
     make_config: Callable[..., Config],
 ) -> None:
     injected = RecordingTransformExecutor("executor")
     config = make_config()
     bus = MessageBus()
-    runtime = ChannelRuntime(
+    manager = _manager(
         config,
         bus,
+        tmp_path,
         runtime_services={"executor": injected},
-        config_path=tmp_path / "config.json",
     )
-    await asyncio.wait_for(runtime.start(), timeout=10.0)
-    try:
-        channel = runtime.get_channel("nanoca_fixture")
-        assert isinstance(channel, FixtureChannel)
-        assert channel.executor is injected
-        assert channel.context is not None
-        assert channel.context.services["executor"] is injected
+    channel = manager.get_channel("nanoca_fixture")
+    assert isinstance(channel, FixtureChannel)
+    assert channel.executor is injected
+    assert channel.context is not None
+    assert channel.context.services["executor"] is injected
 
+    start_task = await start_manager(manager)
+    try:
         accepted = await channel.receive(
             "user-1",
             "chat-1",
@@ -166,7 +178,7 @@ async def test_injected_executor_transforms_content_addressing_and_metadata_on_b
         assert accepted is True
         inbound = await asyncio.wait_for(bus.consume_inbound(), timeout=2.0)
     finally:
-        await asyncio.wait_for(runtime.stop(), timeout=10.0)
+        await stop_manager(manager, start_task)
 
     assert injected.envelopes == [
         ChannelEnvelope(
@@ -186,81 +198,54 @@ async def test_injected_executor_transforms_content_addressing_and_metadata_on_b
 
 
 @pytest.mark.asyncio
-async def test_default_passthrough_executor_publishes_unchanged_inbound_message(
+async def test_native_channel_manager_uses_default_passthrough_executor(
     tmp_path: Path,
     make_config: Callable[..., Config],
 ) -> None:
-    runtime = ChannelRuntime(
-        make_config(),
-        MessageBus(),
-        config_path=tmp_path / "config.json",
-    )
-    await asyncio.wait_for(runtime.start(), timeout=10.0)
+    bus = MessageBus()
+    manager = _manager(make_config(), bus, tmp_path)
+    channel = manager.get_channel("nanoca_fixture")
+    assert isinstance(channel, FixtureChannel)
+    assert isinstance(channel.executor, PassthroughExecutor)
+
+    start_task = await start_manager(manager)
     try:
-        channel = runtime.get_channel("nanoca_fixture")
-        assert isinstance(channel, FixtureChannel)
-        assert isinstance(channel.executor, PassthroughExecutor)
         accepted = await channel.receive("alice", "chat-42", "unchanged payload")
         assert accepted is True
-        inbound = await asyncio.wait_for(runtime.bus.consume_inbound(), timeout=2.0)
+        inbound = await asyncio.wait_for(bus.consume_inbound(), timeout=2.0)
     finally:
-        await asyncio.wait_for(runtime.stop(), timeout=10.0)
+        await stop_manager(manager, start_task)
 
     assert inbound.channel == "nanoca_fixture"
     assert inbound.sender_id == "alice"
     assert inbound.chat_id == "chat-42"
     assert inbound.content == "unchanged payload"
     assert inbound.metadata == {}
+    assert bus.inbound_size == 0
 
 
 @pytest.mark.asyncio
-async def test_receive_rejects_non_awaitable_executor_result(
-    tmp_path: Path,
-    make_config: Callable[..., Config],
-) -> None:
-    runtime = ChannelRuntime(
-        make_config(),
-        MessageBus(),
-        runtime_services={"executor": SyncExecutor()},
-        config_path=tmp_path / "config.json",
-    )
-    await asyncio.wait_for(runtime.start(), timeout=10.0)
-    try:
-        channel = runtime.get_channel("nanoca_fixture")
-        assert isinstance(channel, FixtureChannel)
-        with pytest.raises(TypeError, match="awaitable"):
-            await channel.receive("user-1", "chat-1", "hello")
-        assert runtime.bus.inbound_size == 0
-    finally:
-        await asyncio.wait_for(runtime.stop(), timeout=10.0)
-
-
-@pytest.mark.asyncio
-async def test_independent_runtimes_do_not_share_executors_or_buses(
+async def test_native_channel_manager_keeps_runtime_services_isolated_between_instances(
     tmp_path: Path,
     make_config: Callable[..., Config],
 ) -> None:
     executor_a = RecordingTransformExecutor("A")
     executor_b = RecordingTransformExecutor("B")
-    runtime_a = ChannelRuntime(
-        make_config(),
-        MessageBus(),
-        runtime_services={"executor": executor_a},
-        config_path=tmp_path / "a" / "config.json",
+    bus_a = MessageBus()
+    bus_b = MessageBus()
+    manager_a = _manager(
+        make_config(), bus_a, tmp_path / "a", runtime_services={"executor": executor_a}
     )
-    runtime_b = ChannelRuntime(
-        make_config(),
-        MessageBus(),
-        runtime_services={"executor": executor_b},
-        config_path=tmp_path / "b" / "config.json",
+    manager_b = _manager(
+        make_config(), bus_b, tmp_path / "b", runtime_services={"executor": executor_b}
     )
-    await asyncio.gather(
-        asyncio.wait_for(runtime_a.start(), timeout=10.0),
-        asyncio.wait_for(runtime_b.start(), timeout=10.0),
+    task_a, task_b = await asyncio.gather(
+        start_manager(manager_a),
+        start_manager(manager_b),
     )
     try:
-        channel_a = runtime_a.get_channel("nanoca_fixture")
-        channel_b = runtime_b.get_channel("nanoca_fixture")
+        channel_a = manager_a.get_channel("nanoca_fixture")
+        channel_b = manager_b.get_channel("nanoca_fixture")
         assert isinstance(channel_a, FixtureChannel)
         assert isinstance(channel_b, FixtureChannel)
         assert channel_a is not channel_b
@@ -269,19 +254,42 @@ async def test_independent_runtimes_do_not_share_executors_or_buses(
 
         await channel_a.receive("user-1", "chat-1", "one")
         await channel_b.receive("user-1", "chat-1", "two")
-        inbound_a = await asyncio.wait_for(runtime_a.bus.consume_inbound(), timeout=2.0)
-        inbound_b = await asyncio.wait_for(runtime_b.bus.consume_inbound(), timeout=2.0)
+        inbound_a = await asyncio.wait_for(bus_a.consume_inbound(), timeout=2.0)
+        inbound_b = await asyncio.wait_for(bus_b.consume_inbound(), timeout=2.0)
     finally:
         await asyncio.gather(
-            asyncio.wait_for(runtime_a.stop(), timeout=10.0),
-            asyncio.wait_for(runtime_b.stop(), timeout=10.0),
+            stop_manager(manager_a, task_a),
+            stop_manager(manager_b, task_b),
         )
 
     assert inbound_a.content == "A|one"
     assert inbound_b.content == "B|two"
-    assert runtime_a.bus.inbound_size == 0
-    assert runtime_b.bus.inbound_size == 0
+    assert bus_a.inbound_size == 0
+    assert bus_b.inbound_size == 0
     assert channel_a.outbound == []
     assert channel_b.outbound == []
     assert [envelope.content for envelope in executor_a.envelopes] == ["one"]
     assert [envelope.content for envelope in executor_b.envelopes] == ["two"]
+
+
+@pytest.mark.asyncio
+async def test_receive_rejects_non_awaitable_executor_result(
+    tmp_path: Path,
+    make_config: Callable[..., Config],
+) -> None:
+    manager = _manager(
+        make_config(),
+        MessageBus(),
+        tmp_path,
+        runtime_services={"executor": SyncExecutor()},
+    )
+    channel = manager.get_channel("nanoca_fixture")
+    assert isinstance(channel, FixtureChannel)
+
+    start_task = await start_manager(manager)
+    try:
+        with pytest.raises(TypeError, match="awaitable"):
+            await channel.receive("user-1", "chat-1", "hello")
+        assert manager.get_status()["nanoca_fixture"]["state"] == "running"
+    finally:
+        await stop_manager(manager, start_task)

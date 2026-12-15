@@ -11,11 +11,17 @@ from __future__ import annotations
 
 import asyncio
 import os
+import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+STAGE_A_TOOLS = REPO_ROOT / "tools" / "stage-a"
+if str(STAGE_A_TOOLS) not in sys.path:
+    sys.path.insert(0, str(STAGE_A_TOOLS))
 
 
 @pytest.fixture(autouse=True)

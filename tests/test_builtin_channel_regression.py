@@ -9,8 +9,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-import nanoca.adapters.upstream as upstream
-from nanoca.adapters.upstream import (
+import tests.support.upstream as upstream
+from tests.support.upstream import (
     BaseChannel,
     ChannelPlugin,
     discover_enabled,
@@ -89,7 +89,7 @@ def test_license_and_third_party_notices_retained() -> None:
 
 
 def test_installed_nanobot_is_the_pinned_patched_distribution() -> None:
-    assert importlib.metadata.version("nanobot-ai") == "0.5.0+nanoca.1"
+    assert importlib.metadata.version("nanobot-ai") == "0.5.0+nanoca.2"
 
 
 def test_patched_generic_extension_api_surface_is_present() -> None:
@@ -148,7 +148,7 @@ def test_importing_upstream_shim_does_not_monkeypatch_nanobot() -> None:
         "    registry.discover_plugins,\n"
         "    registry.discover_enabled,\n"
         ")\n"
-        "import nanoca.adapters.upstream as shim\n"
+        "import tests.support.upstream as shim\n"
         "after = (\n"
         "    manager.ChannelManager,\n"
         "    plugin.ChannelPlugin,\n"
