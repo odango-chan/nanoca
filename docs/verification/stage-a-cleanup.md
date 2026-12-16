@@ -1,8 +1,8 @@
 # Stage A Cleanup — Verification Report
 
-**Status:** Implementation and Windows/Linux CI PASS; second-pass self-review found no blocking code issue; independent reviewer review remains PENDING.  
+**Status:** Implementation and Windows/Linux CI PASS; read-only second-pass review found no blocking code issue; independent third-party review remains PENDING.  
 **PR:** [#3 — refactor(nanoca): isolate Stage A tooling and fixture from product wheel](https://github.com/odango-chan/nanoca/pull/3) (**OPEN / Draft; not merged**).  
-**Verified head:** `b17167e676cf2b2823c01c7489cfd40f116d0269`.  
+**Verified implementation head:** `ad7b8cb8ad93ebee828d4d786d48a8d232fe03ff` (CI run #11; this report refresh is documentation-only).  
 **Baseline:** `main` at `9fa55d4312874f2fa76f0d44755df032d872df48`.  
 **Upstream:** Nanobot v0.5.0 at `55265dcede0f97d79f2c68ad61aaa6164d4fe9b3`.
 
@@ -30,7 +30,7 @@ Its generic out-of-tree channel guidance is preserved in
 
 ## 2. Package and upstream manifest evidence
 
-CI run #10: [workflow run 49541363927](https://github.com/odango-chan/nanoca/actions/runs/49541363927).
+CI run #11: [workflow run 49542165280](https://github.com/odango-chan/nanoca/actions/runs/49542165280).
 
 | Item | Ubuntu | Windows |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ The separate fixture wheel owns the only `nanobot.channels` entry point.
 | Distribution | Ubuntu SHA-256 | Windows SHA-256 | Importable modules / entry points |
 | --- | --- | --- | --- |
 | `nanobot-ai==0.5.0+nanoca.2` | `8fb8664628f91f4f3e804be91622dc4ff8a7422827737c180e33d419154e5b80` | `173c562d28b777757fbc0dfefb397df839dfb0149a37edef79cd351ee7644362` | Patched upstream wheel; version and lock match |
-| `nanoca==0.1.0` | `0d1f22094096b0f7a13dbb386900989bc169af2da9382c931f2c2ad72b8149c5` | `2f89b6a0ce789a72830254ce152264ee5e25da4c54ef0123f62c1850022d1671` | `nanoca/__init__.py`, `nanoca/version.py`; no entry points |
+| `nanoca==0.1.0` | `3c9700847c41ea8ef1fa263ddd62d3c8c85a908e99827cab6331b66108838a5a` | `d162555bd8e086a0e3e972be33e38717b074ab49c083e28a44956fb7338a7f29` | `nanoca/__init__.py`, `nanoca/version.py`; no entry points |
 | `nanoca-fixture==0.1.0` | `503988f4cec1218a53505af7f192d534d92f8a529263229e11e318f46e616dbf` | `c95324321c614a177b4439db74dc77e5fe567678dfd4058b5f8f4aade2f31101` | Six `nanoca_fixture/*.py` modules; `nanobot.channels:nanoca_fixture` |
 
 The NanoCA wheel also carries its license and third-party notices under
@@ -106,6 +106,12 @@ mentioned the removed `ChannelRuntime` wrapper, and the synchronous-executor
 negative test no longer asserted that the inbound bus remained empty. Both
 were corrected in commit `b17167e`; CI run #10 re-ran the full cross-platform
 gate successfully.
+
+The latest follow-up run #11 then re-ran the complete gate on implementation
+head `ad7b8cb`. It passed on Windows and Ubuntu with 50 NanoCA tests, 108
+upstream channel regression tests, 218 tracked files scanned with no findings,
+and refreshed product/fixture/upstream wheel manifests. The hash table above
+records the run #11 artifacts.
 
 ## 5. Explicit non-claims
 
