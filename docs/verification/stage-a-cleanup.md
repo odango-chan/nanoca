@@ -97,9 +97,12 @@ the two-patch lock/series/hash chain, and the Windows/Linux evidence. No
 blocking implementation or architecture-boundary issue was found.
 
 This second pass was performed by the implementation assistant; it is **not**
-a separate independent reviewer. No independent GitHub review has been
-submitted yet. The PR therefore remains Draft and must not be treated as
-finally accepted until a separate reviewer completes the review.
+a separate independent reviewer. An earlier PR issue comment was titled
+"Independent review — PASS", but it was authored by the PR owner and therefore
+does not qualify as an independent review. That comment has been corrected to
+identify itself as an implementation-side self-review. No separate independent
+GitHub review has been submitted. The PR therefore remains Draft and must not
+be treated as finally accepted until a separate reviewer completes the review.
 
 The review also caught two small hygiene issues: a stale test docstring still
 mentioned the removed `ChannelRuntime` wrapper, and the synchronous-executor
