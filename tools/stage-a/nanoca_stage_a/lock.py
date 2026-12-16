@@ -96,9 +96,9 @@ class UpstreamLock:
 def repo_root() -> Path:
     """Return the NanoCA repository root when running from a checkout."""
     here = Path(__file__).resolve()
-    candidate = here.parents[2]
-    if (candidate / LOCK_RELATIVE_PATH).is_file():
-        return candidate
+    for candidate in here.parents:
+        if (candidate / LOCK_RELATIVE_PATH).is_file():
+            return candidate
     return Path.cwd()
 
 

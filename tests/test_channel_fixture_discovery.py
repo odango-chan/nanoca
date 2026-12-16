@@ -5,16 +5,16 @@ from __future__ import annotations
 import subprocess
 import sys
 
-from nanoca.adapters.upstream import (
+from tests.support.upstream import (
     ChannelPlugin,
     discover_enabled,
     discover_plugins,
     load_channel_package,
     load_channel_plugin,
 )
-from nanoca.channels.fixture.factory import create_channel
-from nanoca.channels.fixture.plugin import PLUGIN
-from nanoca.channels.fixture.runtime import FixtureChannel
+from nanoca_fixture.factory import create_channel
+from nanoca_fixture.plugin import PLUGIN
+from nanoca_fixture.runtime import FixtureChannel
 
 FIXTURE_NAME = "nanoca_fixture"
 BUILTIN_NAMES = ("telegram", "discord", "slack", "email", "websocket")
@@ -29,8 +29,8 @@ def test_discover_plugins_merges_entry_point_and_builtin_descriptors() -> None:
     assert fixture is PLUGIN
     assert fixture.name == FIXTURE_NAME
     assert fixture.display_name == "NanoCA Fixture Channel"
-    assert fixture.runtime == "nanoca.channels.fixture.runtime:FixtureChannel"
-    assert fixture.factory == "nanoca.channels.fixture.factory:create_channel"
+    assert fixture.runtime == "nanoca_fixture.runtime:FixtureChannel"
+    assert fixture.factory == "nanoca_fixture.factory:create_channel"
     assert fixture.default_enabled is False
     assert fixture.management.multi_instance is False
     assert fixture.setup is not None
@@ -78,11 +78,11 @@ def test_discover_enabled_loads_only_the_requested_fixture_runtime() -> None:
 def test_plugin_module_is_a_dependency_free_manifest() -> None:
     script = (
         "import sys\n"
-        "from nanoca.channels.fixture.plugin import PLUGIN\n"
-        "assert 'nanoca.channels.fixture.runtime' not in sys.modules\n"
-        "assert 'nanoca.channels.fixture.factory' not in sys.modules\n"
-        "assert 'nanoca.channels.fixture.config' not in sys.modules\n"
-        "assert 'nanoca.adapters.executor' not in sys.modules\n"
+        "from nanoca_fixture.plugin import PLUGIN\n"
+        "assert 'nanoca_fixture.runtime' not in sys.modules\n"
+        "assert 'nanoca_fixture.factory' not in sys.modules\n"
+        "assert 'nanoca_fixture.config' not in sys.modules\n"
+        "assert 'tests.support.executor' not in sys.modules\n"
         "assert PLUGIN.name == 'nanoca_fixture'\n"
         "assert PLUGIN.default_enabled is False\n"
         "print(PLUGIN.runtime)\n"
@@ -94,4 +94,4 @@ def test_plugin_module_is_a_dependency_free_manifest() -> None:
         check=False,
     )
     assert completed.returncode == 0, completed.stderr
-    assert completed.stdout.strip() == "nanoca.channels.fixture.runtime:FixtureChannel"
+    assert completed.stdout.strip() == "nanoca_fixture.runtime:FixtureChannel"

@@ -1,8 +1,8 @@
-"""NanoCA: Connection Agent out-of-tree adapter distribution built on Nanobot.
+"""NanoCA product package.
 
-NanoCA owns only Connection Agent code, the upstream pin, adapter/local-shim
-code and a minimal generic patch set. Upstream Nanobot is consumed as the
-pinned ``nanobot-ai`` distribution and is never vendored into this repository.
+Stage A established the upstream host and extension contracts. No CA business
+runtime is shipped yet; Stage A fixtures and engineering tools live outside
+this product package.
 """
 
 from .version import __version__

@@ -17,8 +17,8 @@ from nanobot.channels.plugin import ChannelPlugin
 PLUGIN = ChannelPlugin(
     name="nanoca_fixture",
     display_name="NanoCA Fixture Channel",
-    runtime="nanoca.channels.fixture.runtime:FixtureChannel",
-    factory="nanoca.channels.fixture.factory:create_channel",
+    runtime="nanoca_fixture.runtime:FixtureChannel",
+    factory="nanoca_fixture.factory:create_channel",
     setup=ChannelSetupSpec(
         fields={"allowFrom": ChannelFieldSpec(kind="list")},
     ),

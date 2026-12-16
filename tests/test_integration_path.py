@@ -1,7 +1,7 @@
 """Tests for NanoCA's Stage A integration-path probe and local-shim POC.
 
 These tests run in the NanoCA (post-patch) test environment: the patched
-``nanobot-ai==0.5.0+nanoca.1`` wheel is installed and NanoCA is installed (or
+``nanobot-ai==0.5.0+nanoca.2`` wheel is installed and NanoCA is installed (or
 importable from the repository root).  They assert the post-patch evidence:
 
 * the probe reports the external channel extension points present,
@@ -29,8 +29,8 @@ from pathlib import Path
 
 import pytest
 
-from nanoca.adapters import probe as probe_mod
-from nanoca.adapters import shim as shim_mod
+from nanoca_stage_a import probe as probe_mod
+from nanoca_stage_a import shim as shim_mod
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PROBE_CHECKS = {
@@ -105,7 +105,7 @@ def test_probe_postpatch_verdicts(probe_report: dict) -> None:
     version = environment["nanobot"]["distribution_version"]
     assert version.startswith("0.5.0"), version
     assert "+" in version, (
-        "post-patch tests expect the pinned local build (e.g. 0.5.0+nanoca.1); "
+        "post-patch tests expect the pinned local build (e.g. 0.5.0+nanoca.2); "
         f"got {version!r}"
     )
 
@@ -200,9 +200,10 @@ def test_probe_cleans_up_temporary_external_distribution(probe_report: dict) -> 
 
 def test_probe_discovers_installed_nanoca_fixture_entry_point(probe_report: dict) -> None:
     """When NanoCA is installed as a distribution, its real entry point is discovered."""
-    nanoca_info = probe_report["environment"]["nanoca"]
-    if not nanoca_info.get("distribution_version"):
-        pytest.skip("nanoca is not installed as a distribution in this environment")
+    try:
+        importlib_metadata.version("nanoca-fixture")
+    except importlib_metadata.PackageNotFoundError:
+        pytest.skip("nanoca-fixture is not installed as a distribution in this environment")
 
     entry_point_names = [
         entry_point["name"]
@@ -217,7 +218,7 @@ def test_probe_discovers_installed_nanoca_fixture_entry_point(probe_report: dict
     plugin = plugins["nanoca_fixture"]
     assert plugin.name == "nanoca_fixture"
     assert plugin.display_name == "NanoCA Fixture Channel"
-    assert getattr(plugin, "factory", None) == "nanoca.channels.fixture.factory:create_channel"
+    assert getattr(plugin, "factory", None) == "nanoca_fixture.factory:create_channel"
     channel_cls = plugin.load_channel_class()
     assert channel_cls.name == "nanoca_fixture"
 
@@ -268,7 +269,7 @@ def test_verdict_derivation_baseline_and_patched() -> None:
     }
     patched = probe_mod.compute_verdicts(
         _synthetic_checks(patched_statuses),
-        {"nanobot": {"distribution_version": "0.5.0+nanoca.1"}},
+        {"nanobot": {"distribution_version": "0.5.0+nanoca.2"}},
     )
     assert patched == {
         "PUBLIC_EXTENSION": True,
@@ -319,7 +320,7 @@ def test_write_report_roundtrip(probe_report: dict, tmp_path: Path) -> None:
 
 
 def test_probe_cli_module_contract(tmp_path: Path) -> None:
-    """`python -m nanoca.adapters.probe --json PATH` works from the repo root."""
+    """The Stage A probe remains runnable as an engineering script from the repo root."""
     report_path = tmp_path / "probe-cli.json"
     env_tmp = tmp_path / "tmp"
     env_tmp.mkdir(parents=True, exist_ok=True)
@@ -332,8 +333,7 @@ def test_probe_cli_module_contract(tmp_path: Path) -> None:
     completed = subprocess.run(
         [
             sys.executable,
-            "-m",
-            "nanoca.adapters.probe",
+            str(REPO_ROOT / "tools" / "stage-a" / "nanoca_stage_a" / "probe.py"),
             "--label",
             "pytest-cli",
             "--expect",

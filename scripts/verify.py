@@ -10,11 +10,11 @@ This script orchestrates the real, executed verification recorded in the PR:
    the exact toolchain from ``[toolchain]`` in ``upstream/nanobot.lock``);
 2. validate the build manifest toolchain, the wheel version and the patched
    modules it contains, and copy sanitized build evidence;
-3. create a clean ``uv`` venv with the locked Python, install the patched wheel
-   + exact pinned dev tools + NanoCA (editable, ``--no-deps``), verify
-   dependency consistency with ``uv pip check`` and verify the actual installed
-   toolchain versions;
-4. smoke-test imports, the ``nanobot``/``nanoca`` CLIs and plugin discovery;
+3. build the NanoCA product wheel and the independent Stage A fixture wheel with
+   the locked build toolchain, then create a clean ``uv`` venv and install the
+   patched upstream wheel, both project wheels and exact pinned dev tools;
+4. verify wheel contents, hashes, the package manifest, imports, the Nanobot CLI,
+   the engineering-only Stage A CLI and external fixture discovery;
 5. run the NanoCA test suite;
 6. run upstream regression tests (channels/manager surface) from a copy of the
    patched upstream tests against the installed patched wheel, in a venv that
@@ -103,6 +103,7 @@ result = {
     "nanobot_ai_dist": metadata.version("nanobot-ai"),
     "nanoca_version": getattr(nanoca, "__version__", None),
     "nanoca_dist": metadata.version("nanoca"),
+    "nanoca_fixture_dist": metadata.version("nanoca-fixture"),
     "agent_runner": f"{AgentRunner.__module__}.{AgentRunner.__qualname__}",
     "tool_registry": f"{ToolRegistry.__module__}.{ToolRegistry.__qualname__}",
     "channel_manager": f"{ChannelManager.__module__}.{ChannelManager.__qualname__}",
@@ -438,6 +439,130 @@ def inspect_wheel(wheel: Path, lock: dict[str, Any]) -> dict[str, Any]:
     return checks
 
 
+def build_project_wheel(
+    name: str,
+    project_dir: Path,
+    output_dir: Path,
+    *,
+    uv_bin: str,
+    toolchain_python: Path,
+    logs_dir: Path,
+    env: dict[str, str],
+    timeout: int,
+) -> tuple[Path, dict[str, Any]]:
+    """Build one local project wheel with the already-locked Hatchling environment."""
+    if output_dir.exists():
+        shutil.rmtree(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    step = run_command(
+        f"00-build-{name}-wheel",
+        [
+            uv_bin,
+            "build",
+            "--wheel",
+            "--no-build-isolation",
+            "--python",
+            str(toolchain_python),
+            "--out-dir",
+            str(output_dir),
+            str(project_dir),
+        ],
+        logs_dir=logs_dir,
+        cwd=REPO_ROOT,
+        env=env,
+        timeout=timeout,
+    )
+    wheels = sorted(output_dir.glob("*.whl"))
+    if len(wheels) != 1:
+        raise GateFailure(
+            f"{name} wheel build produced {len(wheels)} wheels in {output_dir}: "
+            f"{[wheel.name for wheel in wheels]}"
+        )
+    step["output"] = ""
+    return wheels[0], step
+
+
+def inspect_project_wheel(
+    wheel: Path,
+    *,
+    expected_name: str,
+    expected_version: str,
+    expected_modules: list[str],
+    expected_requirement: str,
+    expected_entry_points: str | None = None,
+) -> dict[str, Any]:
+    """Verify a NanoCA/fixture wheel's exact importable files and metadata."""
+    with zipfile.ZipFile(wheel) as archive:
+        names = sorted(name for name in archive.namelist() if not name.endswith("/"))
+        metadata_path = next(
+            (name for name in names if name.endswith(".dist-info/METADATA")),
+            None,
+        )
+        entry_points_path = next(
+            (name for name in names if name.endswith(".dist-info/entry_points.txt")),
+            None,
+        )
+        if metadata_path is None:
+            raise GateFailure(f"{wheel.name} has no dist-info/METADATA")
+        metadata_text = archive.read(metadata_path).decode("utf-8", errors="replace")
+        entry_points_text = (
+            archive.read(entry_points_path).decode("utf-8", errors="replace").strip()
+            if entry_points_path else ""
+        )
+    metadata_name = next(
+        (line.split(":", 1)[1].strip() for line in metadata_text.splitlines() if line.startswith("Name:")),
+        None,
+    )
+    metadata_version = next(
+        (line.split(":", 1)[1].strip() for line in metadata_text.splitlines() if line.startswith("Version:")),
+        None,
+    )
+    requirements = [
+        line.split(":", 1)[1].strip()
+        for line in metadata_text.splitlines()
+        if line.startswith("Requires-Dist:")
+    ]
+    modules = sorted(
+        name for name in names
+        if ".dist-info/" not in name and not name.endswith(".pyc")
+    )
+    expected_modules = sorted(expected_modules)
+    if metadata_name != expected_name:
+        raise GateFailure(f"{wheel.name} metadata Name={metadata_name!r}, expected {expected_name!r}")
+    if metadata_version != expected_version:
+        raise GateFailure(
+            f"{wheel.name} metadata Version={metadata_version!r}, expected {expected_version!r}"
+        )
+    if modules != expected_modules:
+        raise GateFailure(
+            f"{wheel.name} module contents differ from the package boundary: "
+            f"actual={modules} expected={expected_modules}"
+        )
+    if expected_requirement not in requirements:
+        raise GateFailure(
+            f"{wheel.name} does not require the locked upstream distribution {expected_requirement!r}: "
+            f"{requirements}"
+        )
+    if expected_entry_points is None and entry_points_text:
+        raise GateFailure(f"{wheel.name} unexpectedly publishes entry points: {entry_points_text!r}")
+    if expected_entry_points is not None and entry_points_text != expected_entry_points:
+        raise GateFailure(
+            f"{wheel.name} entry points differ: actual={entry_points_text!r} "
+            f"expected={expected_entry_points!r}"
+        )
+    return {
+        "filename": wheel.name,
+        "files": names,
+        "metadataName": metadata_name,
+        "metadataVersion": metadata_version,
+        "requiresDist": requirements,
+        "modules": modules,
+        "entryPoints": entry_points_text or None,
+        "sha256": sha256_file(wheel),
+        "sizeBytes": wheel.stat().st_size,
+    }
+
+
 def patch_hashes(lock: dict[str, Any], repo_root: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for entry in lock["patches"]["entries"]:
@@ -751,6 +876,96 @@ def main(argv: list[str] | None = None) -> int:
         summary["wheel"] = {"path": str(wheel), "sha256": sha256_file(wheel), "sizeBytes": wheel.stat().st_size}
         summary["checks"]["wheel"] = inspect_wheel(wheel, lock)
 
+        # Build the two local distributions with the same exact toolchain used
+        # for the upstream wheel. The fixture is a separate test-only package;
+        # it is never included in the NanoCA product wheel.
+        toolchain_venv = build_root / "toolchain-venv"
+        toolchain_python = toolchain_venv / ("Scripts" if os.name == "nt" else "bin") / (
+            "python.exe" if os.name == "nt" else "python"
+        )
+        if not toolchain_python.is_file():
+            raise GateFailure(
+                f"locked build toolchain venv not found: {toolchain_python}; "
+                "run the upstream wheel build before package verification"
+            )
+        package_build_env = clean_environment()
+        package_build_env["UV_CACHE_DIR"] = str(evidence_dir / "uv-cache")
+        nanoca_wheel, nanoca_build_step = build_project_wheel(
+            "nanoca",
+            REPO_ROOT,
+            build_root / "package-wheels" / "nanoca",
+            uv_bin=uv_bin,
+            toolchain_python=toolchain_python,
+            logs_dir=logs_dir,
+            env=package_build_env,
+            timeout=args.timeout,
+        )
+        summary["steps"].append(nanoca_build_step)
+        fixture_project = REPO_ROOT / "tests" / "fixtures" / "nanoca-fixture"
+        fixture_wheel, fixture_build_step = build_project_wheel(
+            "nanoca-fixture",
+            fixture_project,
+            build_root / "package-wheels" / "nanoca-fixture",
+            uv_bin=uv_bin,
+            toolchain_python=toolchain_python,
+            logs_dir=logs_dir,
+            env=package_build_env,
+            timeout=args.timeout,
+        )
+        summary["steps"].append(fixture_build_step)
+        package_manifest = {
+            "schema": "nanoca.package-build-manifest/v1",
+            "lock": {
+                "path": "upstream/nanobot.lock",
+                "sha256": sha256_file(LOCK_PATH),
+                "upstreamLocalVersion": local_version,
+                "upstreamWheel": {
+                    "filename": wheel.name,
+                    "sha256": sha256_file(wheel),
+                },
+                "patches": patch_hashes(lock, REPO_ROOT),
+            },
+            "packages": {
+                "nanoca": inspect_project_wheel(
+                    nanoca_wheel,
+                    expected_name="nanoca",
+                    expected_version="0.1.0",
+                    expected_modules=["nanoca/__init__.py", "nanoca/version.py"],
+                    expected_requirement=f"nanobot-ai=={local_version}",
+                ),
+                "nanoca-fixture": inspect_project_wheel(
+                    fixture_wheel,
+                    expected_name="nanoca-fixture",
+                    expected_version="0.1.0",
+                    expected_modules=[
+                        "nanoca_fixture/__init__.py",
+                        "nanoca_fixture/config.py",
+                        "nanoca_fixture/executor.py",
+                        "nanoca_fixture/factory.py",
+                        "nanoca_fixture/plugin.py",
+                        "nanoca_fixture/runtime.py",
+                    ],
+                    expected_requirement=f"nanobot-ai=={local_version}",
+                    expected_entry_points=(
+                        "[nanobot.channels]\nnanoca_fixture = nanoca_fixture.plugin:PLUGIN"
+                    ),
+                ),
+            },
+        }
+        package_manifest_path = build_root / "manifest" / "package-build-manifest.json"
+        package_manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        package_manifest_path.write_text(
+            json.dumps(package_manifest, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        package_manifest_evidence = evidence_dir / "package-build-manifest.json"
+        package_manifest_evidence.write_text(
+            _SANITIZE(json.dumps(package_manifest, indent=2, sort_keys=True) + "\n"),
+            encoding="utf-8",
+        )
+        summary["checks"]["packageWheels"] = package_manifest["packages"]
+        summary["packageManifest"] = _SANITIZE(str(package_manifest_evidence))
+
         # 2. verify the build manifest toolchain, copy sanitized build evidence,
         #    locate the patched source tree for the upstream regression tests
         manifest_path = build_root / "manifest" / "build-manifest.json"
@@ -821,8 +1036,9 @@ def main(argv: list[str] | None = None) -> int:
             "03-install-dev-tools",
             [f"pytest=={toolchain['pytest']}", f"pytest-asyncio=={toolchain['pytest-asyncio']}"],
         )
-        # --no-deps: the exact nanobot-ai pin is already installed from the patched wheel.
-        uv_pip("04-install-nanoca-editable", ["--no-deps", "-e", str(REPO_ROOT)])
+        # Install the actual NanoCA wheel and the independent test-only fixture wheel.
+        uv_pip("04-install-nanoca-wheel", [str(nanoca_wheel)])
+        uv_pip("04b-install-nanoca-fixture-wheel", [str(fixture_wheel)])
         check_step = run_command(
             "05-uv-pip-check",
             [uv_bin, "pip", "check", "--python", str(vpy)],
@@ -845,6 +1061,7 @@ def main(argv: list[str] | None = None) -> int:
                 TOOLCHAIN_CODE,
                 "nanobot-ai",
                 "nanoca",
+                "nanoca-fixture",
                 "pytest",
                 "pytest-asyncio",
             ],
@@ -862,6 +1079,8 @@ def main(argv: list[str] | None = None) -> int:
         for label, actual, expected in (
             ("python", installed_payload.get("python"), locked_python),
             ("nanobot-ai", installed_packages.get("nanobot-ai"), local_version),
+            ("nanoca", installed_packages.get("nanoca"), "0.1.0"),
+            ("nanoca-fixture", installed_packages.get("nanoca-fixture"), "0.1.0"),
             ("pytest", installed_packages.get("pytest"), toolchain["pytest"]),
             ("pytest-asyncio", installed_packages.get("pytest-asyncio"), toolchain["pytest-asyncio"]),
         ):
@@ -869,8 +1088,6 @@ def main(argv: list[str] | None = None) -> int:
                 raise GateFailure(
                     f"installed {label} version mismatch: actual={actual!r} expected={expected!r}"
                 )
-        if not installed_packages.get("nanoca"):
-            raise GateFailure("nanoca distribution is not installed in the clean venv")
         summary["checks"]["installedToolchain"] = installed_payload
         summary["toolchain"]["installed"] = installed_payload
 
@@ -879,7 +1096,7 @@ def main(argv: list[str] | None = None) -> int:
             "06-smoke-imports",
             [str(vpy), "-c", SMOKE_CODE],
             logs_dir=logs_dir,
-            cwd=REPO_ROOT,
+            cwd=evidence_dir,
             env=env_test,
             timeout=args.timeout,
         )
@@ -896,6 +1113,19 @@ def main(argv: list[str] | None = None) -> int:
             raise GateFailure(
                 f"installed {distribution} version {smoke_payload.get('nanobot_ai_dist')!r} != {local_version!r}"
             )
+        if smoke_payload.get("nanoca_dist") != "0.1.0":
+            raise GateFailure(
+                f"NanoCA product distribution version mismatch: {smoke_payload.get('nanoca_dist')!r}"
+            )
+        if smoke_payload.get("nanoca_fixture_dist") != "0.1.0":
+            raise GateFailure(
+                f"nanoca-fixture distribution version mismatch: {smoke_payload.get('nanoca_fixture_dist')!r}"
+            )
+        nanoca_module_path = Path(str(smoke_payload.get("nanoca_file") or "")).resolve()
+        if REPO_ROOT.resolve() in nanoca_module_path.parents:
+            raise GateFailure(
+                f"NanoCA import resolved inside the source checkout instead of the installed wheel: {nanoca_module_path}"
+            )
         if not smoke_payload.get("fixture_plugin_present"):
             raise GateFailure("nanoca_fixture was not discovered by nanobot.channels.registry.discover_plugins()")
         if not smoke_payload.get("channel_plugin_factory_field") or not smoke_payload.get("channel_manager_runtime_services_param"):
@@ -903,24 +1133,24 @@ def main(argv: list[str] | None = None) -> int:
 
         # 5. CLI smoke
         nanobot_bin = venv_bin / ("nanobot.exe" if os.name == "nt" else "nanobot")
-        nanoca_bin = venv_bin / ("nanoca.exe" if os.name == "nt" else "nanoca")
+        stage_a_cli = REPO_ROOT / "tools" / "stage-a" / "nanoca_stage_a" / "cli.py"
         cli_steps = [
             ("07-nanobot-version", [str(nanobot_bin), "--version"]),
             ("08-nanobot-help", [str(nanobot_bin), "--help"]),
             ("09-nanobot-plugins-list", [str(nanobot_bin), "plugins", "list"]),
-            ("10-nanoca-version", [str(nanoca_bin), "version"]),
+            ("10-stage-a-tool-version", [str(vpy), str(stage_a_cli), "version"]),
         ]
         for name, cmd in cli_steps:
-            step = run_command(name, cmd, logs_dir=logs_dir, cwd=REPO_ROOT, env=env_test, timeout=args.timeout)
+            step = run_command(name, cmd, logs_dir=logs_dir, cwd=evidence_dir, env=env_test, timeout=args.timeout)
             step["output"] = ""
             summary["steps"].append(step)
 
         verify_pin_json = evidence_dir / "verify-pin.json"
         step = run_command(
             "11-nanoca-verify-pin",
-            [str(nanoca_bin), "verify-pin", "--repo-root", str(REPO_ROOT), "--json", str(verify_pin_json)],
+            [str(vpy), str(stage_a_cli), "verify-pin", "--repo-root", str(REPO_ROOT), "--json", str(verify_pin_json)],
             logs_dir=logs_dir,
-            cwd=REPO_ROOT,
+            cwd=evidence_dir,
             env=env_test,
             timeout=args.timeout,
         )
@@ -931,9 +1161,9 @@ def main(argv: list[str] | None = None) -> int:
         probe_json = evidence_dir / "probe-final.json"
         step = run_command(
             "12-nanoca-probe",
-            [str(nanoca_bin), "probe", "--json", str(probe_json)],
+            [str(vpy), str(stage_a_cli), "probe", "--json", str(probe_json)],
             logs_dir=logs_dir,
-            cwd=REPO_ROOT,
+            cwd=evidence_dir,
             env=env_test,
             timeout=args.timeout,
         )

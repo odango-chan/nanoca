@@ -1,12 +1,12 @@
-"""NanoCA command line entry point.
+"""Stage A engineering-only command line entry point.
 
 Commands:
 
-* ``nanoca version``      print the NanoCA package version;
-* ``nanoca verify-pin``   verify the upstream lock, patch SHA-256s, retained
+* ``nanoca-stage-a version``      print the NanoCA package version;
+* ``nanoca-stage-a verify-pin``   verify the upstream lock, patch SHA-256s, retained
                           license/provenance files, repository boundaries and
                           the installed ``nanobot-ai`` distribution version;
-* ``nanoca probe``        run the integration-path capability probe (public
+* ``nanoca-stage-a probe``        run the integration-path capability probe (public
                           extension / local shim / minimal patch evidence).
 """
 
@@ -18,7 +18,13 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .version import __version__
+_STAGE_A_ROOT = Path(__file__).resolve().parent.parent
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+for _path in (_STAGE_A_ROOT, _REPO_ROOT):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
+
+from nanoca import __version__
 
 
 def _write_json(payload: dict[str, Any], path: Path | None) -> None:
@@ -30,10 +36,10 @@ def _write_json(payload: dict[str, Any], path: Path | None) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="nanoca",
-        description="NanoCA: Connection Agent out-of-tree adapter for Nanobot",
+        prog="nanoca-stage-a",
+        description="NanoCA Stage A engineering and verification tools",
     )
-    parser.add_argument("--version", action="version", version=f"nanoca {__version__}")
+    parser.add_argument("--version", action="version", version=f"nanoca-stage-a {__version__}")
     subparsers = parser.add_subparsers(dest="command")
 
     subparsers.add_parser("version", help="Print the NanoCA version")
@@ -55,7 +61,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _cmd_verify_pin(args: argparse.Namespace) -> int:
-    from .bootstrap.verify import format_report, verify_pin
+    from nanoca_stage_a.verify import format_report, verify_pin
 
     report = verify_pin(args.repo_root)
     _write_json(report, args.json)
@@ -65,7 +71,7 @@ def _cmd_verify_pin(args: argparse.Namespace) -> int:
 
 def _cmd_probe(args: argparse.Namespace) -> int:
     try:
-        from .adapters.probe import run_probe
+        from nanoca_stage_a.probe import run_probe
     except ImportError as exc:  # pragma: no cover - only before probe module exists
         print(f"nanoca probe is unavailable: {exc}", file=sys.stderr)
         return 2
@@ -80,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command in (None, "version"):
-        print(f"nanoca {__version__}")
+        print(f"nanoca-stage-a {__version__}")
         return 0
     if args.command == "verify-pin":
         return _cmd_verify_pin(args)

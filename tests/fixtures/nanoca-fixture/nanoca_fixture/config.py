@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from nanoca.adapters.upstream import Base
+from nanobot.config_base import Base
 
 
 class FixtureConfig(Base):

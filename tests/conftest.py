@@ -2,8 +2,8 @@
 
 Every test runs with an isolated HOME/USERPROFILE/TMP/TEMP so the pinned
 ``nanobot-ai`` runtime can never read or write ``~/.nanobot``. Tests also pass
-an explicit ``config_path`` under ``tmp_path`` to ``ChannelManager`` /
-``ChannelRuntime``; the environment isolation is defence in depth for any
+an explicit ``config_path`` under ``tmp_path`` to the native
+``ChannelManager``; the environment isolation is defence in depth for any
 upstream helper that falls back to the default home.
 """
 
@@ -11,11 +11,17 @@ from __future__ import annotations
 
 import asyncio
 import os
+import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+STAGE_A_TOOLS = REPO_ROOT / "tools" / "stage-a"
+if str(STAGE_A_TOOLS) not in sys.path:
+    sys.path.insert(0, str(STAGE_A_TOOLS))
 
 
 @pytest.fixture(autouse=True)

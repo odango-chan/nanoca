@@ -11,8 +11,8 @@ from __future__ import annotations
 import re
 import tomllib
 
-from nanoca.bootstrap.lock import SCHEMA, load_lock, read_series, repo_root, sha256_file
-from nanoca.bootstrap.verify import FAIL, PASS, verify_pin
+from nanoca_stage_a.lock import SCHEMA, load_lock, read_series, repo_root, sha256_file
+from nanoca_stage_a.verify import FAIL, PASS, verify_pin
 
 REPO_ROOT = repo_root()
 
@@ -25,10 +25,10 @@ def test_lock_pins_exact_upstream() -> None:
     assert lock.commit == "55265dcede0f97d79f2c68ad61aaa6164d4fe9b3"
     assert lock.distribution == "nanobot-ai"
     assert lock.version == "0.5.0"
-    assert lock.local_version == "0.5.0+nanoca.1"
+    assert lock.local_version == "0.5.0+nanoca.2"
     assert lock.integration_mode == "minimal-patch"
     assert lock.entry_point_group == "nanobot.channels"
-    assert lock.expected_distribution == "nanobot-ai==0.5.0+nanoca.1"
+    assert lock.expected_distribution == "nanobot-ai==0.5.0+nanoca.2"
 
 
 def test_toolchain_lock_pins_exact_versions() -> None:
@@ -105,8 +105,20 @@ def test_no_vendored_upstream_and_exact_dependency() -> None:
     lock = load_lock()
     assert project["name"] == "nanoca"
     assert project["dependencies"] == [f"nanobot-ai=={lock.local_version}"]
-    assert project["entry-points"]["nanobot.channels"] == {
-        "nanoca_fixture": "nanoca.channels.fixture.plugin:PLUGIN",
+    assert "scripts" not in project
+    assert "entry-points" not in project
+    product_modules = sorted(
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in (REPO_ROOT / "nanoca").rglob("*.py")
+    )
+    assert product_modules == ["nanoca/__init__.py", "nanoca/version.py"]
+    fixture_project = tomllib.loads(
+        (REPO_ROOT / "tests" / "fixtures" / "nanoca-fixture" / "pyproject.toml").read_text(encoding="utf-8")
+    )["project"]
+    assert fixture_project["name"] == "nanoca-fixture"
+    assert fixture_project["dependencies"] == [f"nanobot-ai=={lock.local_version}"]
+    assert fixture_project["entry-points"]["nanobot.channels"] == {
+        "nanoca_fixture": "nanoca_fixture.plugin:PLUGIN",
     }
 
 
@@ -122,5 +134,6 @@ def test_verify_pin_reports_installed_patched_distribution() -> None:
         "source.no_vendored_upstream",
         "patches.files",
         "lock.toolchain",
+        "entry_point.registration",
     ):
         assert checks[required]["status"] == PASS, checks[required]
